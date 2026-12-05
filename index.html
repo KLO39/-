@@ -712,7 +712,6 @@ $('ps').onclick=()=>{if(S.ex&&S.t===me&&!busy&&!over)play({pass:1});};
 $('sd').onchange=e=>{me=e.target.value;newGame()};
 $('nw').onclick=newGame;
 newGame();
-sfInit();showEng();
 </script>
 <script>
 // ===== v3: 탐색 개선 + 스톡피쉬 로더 + 학습(대용량·이동·동기화) =====
@@ -723,8 +722,7 @@ const BK_MAX=30000; // 저장할 최대 국면 수
 // --- 스톡피쉬 로더 ---
 SFSRC.fjs=['인터넷(fastly)','https://fastly.jsdelivr.net/npm/stockfish@19.0.1/bin/'];
 async function mkW2(k){
- if(k==='local')return new Worker('stockfish-19-lite-single.js');
- const b=SFSRC[k][1],get=async f=>{const r=await fetch(b+f);if(!r.ok)throw new Error(f.split('.').pop()+' 파일 '+r.status);return r.blob();};
+ const b=SFSRC[k][1],get=async f=>{const r=await fetch(b+f,{cache:'no-store'});if(!r.ok)throw new Error(f+' 파일 '+r.status);return r.blob();};
  const[js,wa]=await Promise.all([get('stockfish-19-lite-single.js'),get('stockfish-19-lite-single.wasm')]);
  const wu=URL.createObjectURL(new Blob([wa],{type:'application/wasm'})),ju=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
  const src="const W='"+wu+"',f=self.fetch;self.fetch=function(u,o){const s=String(u&&u.url||u);return f.call(self,/\\.wasm($|\\?)/.test(s)?W:u,o)};importScripts('"+ju+"');";
@@ -732,7 +730,7 @@ async function mkW2(k){
 }
 sfInit=function(){
  SFLOG.length=0;SF.ok=false;const run=SF.run=(SF.run||0)+1;
- const ks=['local','jsd','fjs','unp'];let i=0;
+  const ks=['local','unp'];let i=0;
  const nx=async()=>{
   if(run!==SF.run)return;
   if(i>=ks.length){SF.st='내장 엔진 사용 중 (스톡피쉬를 불러오지 못함)';showEng();$('sfd').open=true;return;}
@@ -742,7 +740,7 @@ sfInit=function(){
   if(run!==SF.run){try{w.terminate()}catch(e){}return;}
   const fail=why=>{if(done)return;done=true;clearTimeout(tm);try{w.terminate()}catch(e){}SFLOG.push(nm+': '+why);nx();};
   tm=setTimeout(()=>fail('응답 없음 ('+sec+'초)'),sec*1000);
-  w.onerror=ev=>{try{ev.preventDefault();}catch(e){}fail('실행 실패'+(ev&&ev.message?' ('+ev.message+')':''));};
+    w.onerror=ev=>{try{ev.preventDefault();}catch(e){}fail('실행 실패 ('+((ev&&ev.message)||'메시지 없음')+(ev&&ev.filename?' / '+ev.filename.slice(-40)+':'+ev.lineno:'')+')');};
   w.onmessage=e=>{
    if(done)return;const l=String(e.data);
    if(l.indexOf('uciok')>=0)w.postMessage('isready');
