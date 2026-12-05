@@ -63,6 +63,7 @@ li{margin:3px 0}
 <div id="bd"></div>
 <div id="info" class="mut"></div>
 <div id="eg" class="mut"></div>
+<details id="sfd" style="display:none"><summary>스톡피쉬가 안 켜져요 — 이유 보기</summary><ul id="sfl" style="margin:6px 0 6px 18px;padding:0"></ul><button id="sfr">다시 시도</button></details>
 <div id="tr" class="tr"></div>
 <div id="ip" class="ip"></div>
 <details>
@@ -74,7 +75,7 @@ li{margin:3px 0}
 <li>앙파상은 지원합니다. 캐슬링은 킹·룩이 움직이지 않았고 사이가 비어 있으면 가능합니다(체크 조건 없음). 프로모션은 퀸·룩·비숍·나이트 중에서 고릅니다. 앙파상과 캐슬링 처리는 구현 가정입니다.</li>
 <li>봇은 기물 가치(폰 1, 나이트·비숍 3, 룩 5, 퀸 9), 비숍 쌍, 통과한 폰을 반영해 수를 고릅니다.</li>
 <li>봇은 스톡피쉬 19(lite)를 쓰고, 파일을 못 찾으면 내장 엔진으로 둡니다. 이동·포획·체크·킹 포획에 소리가 나며 스피커 버튼으로 끌 수 있습니다.</li>
-<li>변형 기물 증강은 시작·20턴·40턴에, 기물 강화 증강은 10턴·30턴·50턴에 3장 중 1장을 고릅니다(각 3번). 변형 기물 증강은 체스판 아래 증강 판에서 내 턴에 사용해 바꿀 기물(킹 포함)을 직접 고릅니다. 바꾼 기물은 그 턴에 적을 잡을 수 없습니다. 킹을 제물로 소환한 변형 기물은 킹 역할을 하며 잡히면 게임이 끝납니다. 변형 기물이 있는 판에서는 봇이 스톡피쉬 대신 내장 엔진을 씁니다.</li>
+<li>변형 기물 증강은 시작·20턴·40턴에, 기물 강화 증강은 10턴·30턴·50턴에 3장 중 1장을 고릅니다(각 3번). 변형 기물 증강은 체스판 아래 증강 판에서 내 턴에 사용해 바꿀 기물을 직접 고릅니다. 바꾼 기물은 그 턴에 적을 잡을 수 없습니다. 킹을 제물로 바치는 변형 기물은 키아라뿐이며 키아라가 킹 역할을 합니다(잡히면 게임이 끝나요). 다른 변형 기물은 킹을 제물로 쓸 수 없습니다. 변형 기물이 있는 판에서는 봇이 스톡피쉬 대신 내장 엔진을 씁니다.</li>
 </ul>
 </details>
 <script>
@@ -255,7 +256,7 @@ function draw(){
   if(k>=56){const e=document.createElement('b');e.className='co';e.style.cssText='right:2px;bottom:0';e.textContent='abcdefgh'[c];d.appendChild(e);}
   d.className=cl;d.onclick=()=>click(i);bd.appendChild(d);
  }
- if(!over&&!busy)msg(S.t===me?(S.ex?'추가 행동! 한 번 더 움직이거나 ‘넘기기’를 누르세요':inChk(S)?'체크! 킹이 공격받고 있어요':'내 차례입니다'):'');
+ if(!over&&!busy)msg(S.t===me?(S.ex?(S.ex.k==='d'?'클로에·니나 중 나머지 한 기물도 움직일 수 있어요 (또는 ‘넘기기’)':'추가 행동! 한 번 더 움직이거나 ‘넘기기’를 누르세요'):inChk(S)?'체크! 킹이 공격받고 있어요':'내 차례입니다'):'');
  $('info').textContent='폰 이동·포획 없이 둔 수: '+S.hm+' / 100';
  $('ps').style.display=(S.ex&&S.t===me&&!over&&!drafting)?'':'none';
 }
@@ -290,32 +291,49 @@ function snd(k){
 }
 // ===== 스톡피쉬 연결 (같은 폴더의 파일을 먼저, 안 되면 CDN, 그래도 안 되면 내장 엔진) =====
 const SF={w:null,ok:false,st:'엔진 준비 중',cb:null};
-function showEng(){const L=LV[lvl];$('eg').textContent='엔진: '+(SF.ok?'스톡피쉬 19'+(L.elo?' · 제한 레이팅 '+L.elo:' · 최대 세기'):SF.st);}
+const SFLOG=[];
+function sfWhy(){
+ let fr=false,fl=false;try{fr=window.top!==window;}catch(e){fr=true;}try{fl=location.protocol==='file:';}catch(e){}
+ if(fl)return '파일을 직접 열면 브라우저가 엔진(워커) 실행을 막아요. GitHub Pages 같은 https 주소에 올려서 열어 주세요.';
+ if(fr)return '앱이나 미리보기 화면 안에서는 보안 정책 때문에 스톡피쉬 실행이 막힐 수 있어요. GitHub Pages 같은 https 주소에서 열면 자동으로 연결돼요.';
+ return '인터넷이 막혀 있거나 엔진 파일 주소가 열리지 않았어요. 같은 폴더에 stockfish-19-lite-single.js와 .wasm 파일을 넣어도 돼요.';
+}
+function showEng(){
+ const L=LV[lvl];
+ $('eg').textContent='엔진: '+(SF.ok?'스톡피쉬 19'+(L.elo?' · 제한 레이팅 '+L.elo:' · 최대 세기'):SF.st);
+ const d=$('sfd'),show=!SF.ok&&SFLOG.length>0&&SF.st.indexOf('불러오는')<0;
+ d.style.display=show?'':'none';
+ if(show)$('sfl').innerHTML=SFLOG.map(x=>'<li>'+x+'</li>').join('')+'<li>'+sfWhy()+'</li>';
+}
+const SFSRC={local:['같은 폴더의 파일',''],jsd:['인터넷(jsDelivr)','https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/'],unp:['인터넷(unpkg)','https://unpkg.com/stockfish@19.0.1/bin/']};
 function mkW(k){
  if(k==='local')return new Worker('stockfish-19-lite-single.js');
- const b='https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/',W=b+'stockfish-19-lite-single.wasm';
- const src="const W='"+W+"',f=self.fetch;self.fetch=function(u,o){const s=String(u&&u.url||u);return f.call(self,s.endsWith('.wasm')?W:u,o)};importScripts('"+b+"stockfish-19-lite-single.js');";
+ const b=SFSRC[k][1],W=b+'stockfish-19-lite-single.wasm';
+ const src="const W='"+W+"',f=self.fetch;self.fetch=function(u,o){const s=String(u&&u.url||u);return f.call(self,/\\.wasm($|\\?)/.test(s)?W:u,o)};importScripts('"+b+"stockfish-19-lite-single.js');";
  return new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
 }
 function sfInit(){
- const ks=['local','cdn'];let i=0;
+ SFLOG.length=0;
+ const ks=['local','jsd','unp'];let i=0;
  const nx=()=>{
-  if(i>=ks.length){SF.ok=false;SF.st='내장 엔진 사용 중 (스톡피쉬 파일을 찾지 못함)';showEng();return;}
-  const k=ks[i++];let w,done=false,tm;
-  try{w=mkW(k);}catch(e){nx();return;}
-  const fail=()=>{if(done)return;done=true;clearTimeout(tm);try{w.terminate()}catch(e){}nx();};
-  tm=setTimeout(fail,k==='local'?6000:20000);
-  w.onerror=fail;
+  if(i>=ks.length){SF.ok=false;SF.st='내장 엔진 사용 중 (스톡피쉬를 불러오지 못함)';showEng();$('sfd').open=true;return;}
+  const k=ks[i++],nm=SFSRC[k][0],sec=k==='local'?15:30;let w,done=false,tm;
+  try{w=mkW(k);}catch(e){SFLOG.push(nm+': 워커를 만들 수 없음 ('+((e&&e.name)||'오류')+')');nx();return;}
+  const fail=why=>{if(done)return;done=true;clearTimeout(tm);try{w.terminate()}catch(e){}SFLOG.push(nm+': '+why);nx();};
+  tm=setTimeout(()=>fail('응답 없음 ('+sec+'초)'),sec*1000);
+  w.onerror=ev=>{try{ev.preventDefault();}catch(e){}fail('불러오기 실패'+(ev&&ev.message?' ('+ev.message+')':''));};
   w.onmessage=e=>{
    if(done)return;const l=String(e.data);
    if(l.indexOf('uciok')>=0)w.postMessage('isready');
    else if(l.indexOf('readyok')>=0){done=true;clearTimeout(tm);SF.w=w;SF.ok=true;w.onerror=null;w.onmessage=ev=>{if(SF.cb)SF.cb(String(ev.data));};showEng();}
   };
-  SF.st='스톡피쉬 불러오는 중…';showEng();
+  SF.st='스톡피쉬 불러오는 중… ('+nm+')';showEng();
   w.postMessage('uci');
  };
  nx();
 }
+$('sfr').onclick=()=>{try{if(SF.w)SF.w.terminate();}catch(e){}SF.w=null;SF.ok=false;sfInit();};
+
 function sfMove(L,cb){
  const w=SF.w;let fin=false;
  const t=setTimeout(()=>{if(fin)return;fin=true;SF.cb=null;SF.ok=false;try{w.terminate()}catch(e){}SF.w=null;SF.st='내장 엔진 사용 중 (스톡피쉬 응답 없음)';showEng();cb(null);sfInit();},L.ms+8000);
@@ -378,7 +396,7 @@ function genV(s){
      if(fr)for(let j=0;j<Math.min(2,emp.length);j++)P(i,emp[j],{mv:1});}
    }
    else if(ex.k==='r'){for(const e of[0,-1,1]){const rr=(i>>3)-d,c2=(i&7)+e;if(inb(rr,c2)&&!b[rr*8+c2])P(i,rr*8+c2,{rt:1});}}
-   continue;}
+   if(ex.k!=='d')continue;}
   if(!v){
    if(k==='P')pawn(i,nc,false,false);
    else if(k==='N'){for(const[a,e]of ND)step(i,a,e,nc);}
@@ -433,7 +451,7 @@ function genV(s){
 function applyV(s,m){
  const t=s.t,o=t==='w'?'b':'w',b=s.b.slice(),V=s.v.slice(),Q=s.q.slice(),G=s.g.slice(),cs={...s.cs};
  const A=s.a?s.a[t]:0,Ao=s.a?s.a[o]:0,lim=(A&1)?4:3;let kst=s.ks||{w:0,b:0};
- let ep=-1,hm=s.hm+1,kc=0,ex=null,end=true,moved=-1;
+ let ep=-1,hm=s.hm+1,kc=0,ex=null,end=true,moved=-1,cm=s.cm||0;
  const kill=x=>{b[x]=null;V[x]=0;Q[x]=0;G[x]=0;};
  const nina=c=>V.findIndex((v,j)=>v===8&&b[j]&&b[j][0]===c);
  const grab=x=>({pc:b[x],pv:V[x],pq:Q[x],pg:G[x]});
@@ -457,7 +475,7 @@ function applyV(s,m){
   if(pv===11&&(A&16)&&!kc){ex={k:'r',sq:f};end=false;}
  }
  else if(!m.pass){
-  const f=m.f,to=m.t,p=b[f],pv=V[f],pq=Q[f];
+  const f=m.f,to=m.t,p=b[f],pv=V[f],pq=Q[f];if(pv===7)cm=1;
   let cp=b[to],ci=cp?grab(to):null;
   if(m.ep){const x=to+(t==='w'?8:-8);cp=b[x];ci=grab(x);kill(x);}
   b[to]=p;V[to]=pv;Q[to]=pq;G[to]=G[f];b[f]=null;V[f]=0;Q[f]=0;G[f]=0;moved=to;
@@ -486,7 +504,8 @@ function applyV(s,m){
      if(pv===11&&(A&16)&&!kc){ex={k:'r',sq:to};end=false;}}}}
   }
   if(m.mis){ex=null;end=true;}
- }
+  if(end&&!kc&&(pv===7||pv===8)&&!(s.ex&&s.ex.k==='d')){const psq=pv===7?nina(t):V.findIndex((x,j)=>x===7&&b[j]&&b[j][0]===t);if(psq>=0&&psq!==to){const ts={b,v:V,q:Q,g:G,t,ep:-1,cs,hm,kc:0,ex:{k:'d',sq:psq},a:s.a,un:s.un,ks:kst};if(genV(ts).length>1){ex={k:'d',sq:psq};end=false;}}}
+ } else{ep=s.ep;hm=s.hm;}
  if(end){
   const adj=i=>{const r=i>>3,c=i&7;for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++){if(!a&&!e)continue;const rr=r+a,c2=c+e;if(inb(rr,c2)){const x=rr*8+c2;if(b[x]&&b[x][0]===o)return true;}}return false;};
   for(let i=0;i<64;i++){const q=b[i];if(!q)continue;
@@ -496,21 +515,21 @@ function applyV(s,m){
   if(kst[t]>0){const n=kst[t]-1;kst={...kst,[t]:n};if(n===0)for(let i=0;i<64;i++)if(b[i]&&b[i][0]===t)G[i]&=~64;}
   for(let i=0;i<64;i++)if(V[i]===7&&b[i]&&b[i][0]===t){
    if(nina(t)>=0)Q[i]=0;
-   else{if(moved!==i||(A&1))Q[i]++;if(Q[i]>=2){const sp=ninaRnd(b,i,t,lim,hm*7+i*13+(t==='w'?1:2));if(sp>=0){b[sp]=t+'P';V[sp]=8;Q[sp]=0;G[sp]=0;Q[i]=0;}}}
+   else{if(!cm||(A&1))Q[i]++;if(Q[i]>=2){const sp=ninaRnd(b,i,t,lim,hm*7+i*13+(t==='w'?1:2));if(sp>=0){b[sp]=t+'P';V[sp]=8;Q[sp]=0;G[sp]=0;Q[i]=0;}}}
   }
  }
- return{b,v:V,q:Q,g:G,t:end?o:t,ep,cs,hm,kc,ex,a:s.a,un:end?0:(s.un||0),ks:kst};
+ return{b,v:V,q:Q,g:G,t:end?o:t,ep,cs,hm,kc,ex,a:s.a,un:end?0:(s.un||0),ks:kst,cm:end?0:cm};
 }
 // ----- 증강 카드 -----
-const RY='<br>킹을 희생해 소환해도 됩니다. 그 경우 이 기물이 킹 역할을 하며, 잡히면 게임이 끝나고 킹에게 걸리는 효과도 똑같이 적용됩니다.';
+const RY='';
 const CARD={
-1:{n:'키아라',tg:'킹',pt:'-',d:'킹을 키아라로 바꿉니다. 킹의 행마를 그대로 지닙니다.',e:'추가 행동: 기물을 잡으면 한 번 더 행동할 수 있습니다. 추가 행동에서 잡아도 다시 얻지는 못합니다(최대 1회). 추가 행동은 넘길 수 있습니다.'},
+1:{n:'키아라',tg:'킹',pt:'-',d:'킹을 키아라로 바꿉니다. 킹의 행마를 그대로 지닙니다. 키아라가 곧 킹이므로 잡히면 게임이 끝납니다.',e:'추가 행동: 기물을 잡으면 한 번 더 행동할 수 있습니다. 추가 행동에서 잡아도 다시 얻지는 못합니다(최대 1회). 추가 행동은 넘길 수 있습니다.'},
 2:{n:'재키',tg:'폰',pt:2,d:'폰 1개를 재키로 바꿉니다. 폰의 행마에 더해 바로 앞칸의 적을 잡을 수 있습니다.',e:'흡수: 적을 잡을 때마다 그 기물의 행마를 영구히 얻습니다(누적). 변형 기물의 특수 능력은 흡수하지 않습니다.'+RY},
 3:{n:'아델라',tg:'폰',pt:2,d:'폰 1개를 아델라로 바꿉니다. 폰 행마를 두 번 쓴 뒤 세 번째 행마는 퀸의 행마로 움직입니다.',e:'행마 주기: 폰 → 폰 → 퀸 → 다시 처음부터. 합법적인 이동·포획을 1회 마쳤을 때만 단계가 넘어가며, 퀸 행마를 쓰면 주기가 처음으로 돌아갑니다.'+RY},
 4:{n:'세레스',tg:'비숍',pt:4,d:'비숍 1개를 희생해 소환합니다. 행마는 킹과 같고, 킹 쪽으로 붙을 때는 한 칸 더 이동할 수 있습니다.',e:'경호: 세레스가 내 킹 주변 3×3칸 안에 있으면 세레스를 잡기 전에는 내 킹을 잡을 수 없습니다.'+RY},
 5:{n:'알렉스',tg:'나이트',pt:4,d:'나이트 1개를 희생해 소환합니다. 움직일 때마다 행마가 바뀝니다. ① 킹 ② 룩(최대 3칸) ③ 킹+뒤로 1칸 더 ④ 퀸 ⑤ 비숍, 그다음은 다시 ①입니다.',e:'행마 순환: 경로에 기물이 있으면 통과할 수 없습니다. 합법적인 이동·포획을 1회 마쳤을 때만 단계가 넘어갑니다. 기물을 눌러 지금 단계와 다음 단계를 확인하세요.'+RY},
 6:{n:'쇼이치',tg:'나이트',pt:4,d:'나이트 1개를 희생해 소환합니다. 나이트의 행마와 킹의 행마를 모두 가집니다.',e:'이탈: 나이트 행마로 적을 잡은 직후, 출발했던 칸이나 현재 칸에 인접한 1칸으로 이동만 한 번 더 할 수 있습니다(잡기 불가, 잡기 한 번당 1회). 킹 행마를 쓰면 그 턴과 다음 턴에는 이탈을 쓸 수 없습니다.'+RY},
-7:{n:'클로에',tg:'룩',pt:6,d:'룩 1개를 희생해 클로에와 니나를 소환합니다(합계 6점). 클로에는 킹의 행마에 더해 상하좌우 직선 2칸까지 이동·잡기를 합니다.',e:'연결: 클로에와 니나는 항상 체비쇼프 거리 3칸 이내여야 하며, 행동을 마친 직후 거리가 3칸을 넘는 이동은 둘 수 없습니다(니나를 먼저 움직여 거리를 좁힌 뒤 클로에를 움직이는 식). 클로에가 잡히면 니나가 대신 사라지고(거리 제한과 무관), 니나만 잡히면 내 턴 기준 누적 2턴 동안 클로에가 이동·포획을 하지 않을 때 클로에 기준 거리 3칸 이내의 빈칸에 무작위로 부활합니다.'+RY},
+7:{n:'클로에',tg:'룩',pt:6,d:'룩 1개를 희생해 클로에와 니나를 소환합니다(합계 6점). 클로에는 킹의 행마에 더해 상하좌우 직선 2칸까지 이동·잡기를 합니다.',e:'연결: 클로에와 니나는 항상 체비쇼프 거리 3칸 이내여야 하며, 어떤 행동이든 마친 직후 거리가 3칸을 넘는 이동은 둘 수 없습니다. 따로 또 같이: 한 턴에 클로에와 니나를 둘 다 움직일 수 있습니다. 하나를 움직이면 나머지 하나를 추가로 움직이거나 ‘넘기기’로 턴을 끝낼 수 있습니다. 쿨타임·턴 세기는 둘 다 움직이거나 넘긴 뒤 한 번만 지나갑니다. 클로에가 잡히면 니나가 대신 사라지고(거리 제한과 무관), 니나만 잡히면 내 턴 기준 누적 2턴 동안 클로에가 이동·포획을 하지 않을 때 클로에 기준 거리 3칸 이내의 빈칸에 무작위로 부활합니다.'+RY},
 9:{n:'요한',tg:'폰',pt:2,d:'폰 1개를 희생해 소환합니다. 행마는 킹과 같지만, 뒤나 옆으로 움직이면 특수 능력을 쓸 수 없습니다.',e:'가호: 이동(포획 이동 포함)을 마친 뒤 인접한 아군 1개에게 가호를 줄 수 있습니다. 가호는 상대의 다음 1턴 동안 유지되고, 그 턴에 가호 대상을 잡으려 하면 가호가 사라지며 잡히지 않습니다. 공격한 턴은 그대로 넘어갑니다.'+RY},
 10:{n:'샬럿',tg:'비숍',pt:4,d:'비숍 1개를 희생해 소환합니다. 행마는 상하좌우 1칸 이동·포획입니다.',e:'기적 실현: 사용하면 다음 적의 턴부터 적의 턴이 끝날 때까지 주변 3×3칸의 아군과 자신이 보호를 받아 잡히지 않습니다. 쿨타임은 내 턴 기준 5턴(클로에의 니나 부활 카운트와 같은 방식)입니다. 사용한 직후에는 아군이 있는 방향으로 이동만(잡기 불가) 최대 2칸 움직일 수 있습니다(경로상 기물 통과 불가).'+RY},
 11:{n:'카티야',tg:'비숍',pt:4,d:'비숍 1개를 희생해 소환합니다. 행마는 상하좌우 1칸 이동·포획입니다.',e:'장거리 저격: 이동하지 않은 턴에 직선(상하좌우) 3칸 떨어진 적 1개를 제자리에서 포획합니다(경로상 기물 통과 불가). 약점: 인접 8칸 안에 적이 있는 채로 턴을 넘기면, 다음 상대 턴에 카티야를 잡는 모든 제약과 보호가 면제됩니다.'+RY},
@@ -520,16 +539,16 @@ const CARD={
 24:{n:'나라면 할 수 있다',tg:'쇼이치 강화',pt:'-',d:'쇼이치의 이탈이 강해집니다. 선택하는 즉시 적용됩니다.',e:'포획 직후 이탈 이동으로도 적을 잡을 수 있고, 이탈 가능 범위가 직전 출발 칸 또는 인접 1칸에서 인접 2칸(경로상 기물 통과 불가)까지 넓어집니다.'},
 25:{n:'내가 캐리해줄게!!',tg:'요한·샬럿 강화',pt:'-',d:'내 턴에 사용해 요한 또는 샬럿 1개를 골라 변환합니다.',e:'요한: 이동을 마친 뒤 가호 대신 이동한 위치 기준 직선·대각선 2칸 이내의 적 1개를 포획할 수 있습니다(이미 기물을 잡은 이동에는 불가). 포획에 성공하면 요한에게 1턴간 가호가 즉시 붙습니다. 샬럿: 기적 실현이 사라지고 제자리 포획(직선·대각선 2칸 이내 적 1개)과 이동 후 포획을 쓰며, 패시브 고결한 마음을 얻습니다. 고결한 마음: 직접 포획마다 스택 +1(제자리 포획은 +2, 최대 3), 2스택이 되면 모든 행마가 1칸 늘어납니다. 3스택에서 포획당하면 처음 소환된 칸에 강화 없는 샬럿으로 부활하고, 그 칸이 막혀 있으면 부활하지 않는 대신 내 킹(또는 킹 역할 변형 기물)에게 5턴짜리 보호가 붙습니다(한 번 잡히려 하면 깨지고, 5턴이 지나면 사라집니다).'},
 26:{n:'카평',tg:'카티야 강화',pt:'-',d:'카티야의 저격이 강해집니다. 선택하는 즉시 적용됩니다.',e:'저격 사거리 확장: 제자리 저격이 직선 최대 5칸(3~5칸)으로 늘어나고, 이동한 턴에도 직선 2칸의 적 1개를 포획할 수 있습니다. 조준 후퇴: 저격에 성공하면 뒤쪽 인접 1칸으로 후퇴하는 이동을 1회 더 얻습니다. 패시브 카평: 저격(또는 조준 후퇴)을 쓸 때마다 30% 확률로 저격이 빗나가고, 카티야가 앞으로 한 칸 걸어 나온 뒤 그 턴의 행동이 끝납니다. 저격 경로 3~5칸 안에 적이 2개 이상 일렬로 있거나 앞쪽으로 이동하며 쏘면 확률이 50%가 됩니다.'}};
-const NINA={d:'클로에와 함께 소환되는 별도의 기물입니다. 폰의 행마에 더해 바로 앞칸의 적을 잡을 수 있습니다. 마지막 줄로는 갈 수 없습니다.',e:'연결: 클로에와는 항상 체비쇼프 거리 3칸 이내여야 합니다. 클로에가 잡히면 함께 사라지고, 니나만 잡히면 클로에가 이동·포획을 하지 않는 누적 2턴 뒤에 부활합니다.'};
+const NINA={d:'클로에와 함께 소환되는 별도의 기물입니다. 폰의 행마에 더해 바로 앞칸의 적을 잡을 수 있습니다. 마지막 줄로는 갈 수 없습니다.',e:'연결: 클로에와는 항상 체비쇼프 거리 3칸 이내여야 합니다. 따로 또 같이: 한 턴에 클로에와 니나를 둘 다 움직일 수 있고, 하나만 움직이고 ‘넘기기’로 끝내도 됩니다. 클로에가 잡히면 함께 사라지고, 니나만 잡히면 클로에가 이동·포획을 하지 않는 누적 2턴 뒤에 부활합니다.'};
 const POOL=[1,2,3,4,5,6,7,9,10,11],BASE={1:'K',2:'P',3:'P',4:'B',5:'N',6:'N',7:'R',9:'P',10:'B',11:'B'},ENH=[21,22,23,24,25,26],REL={21:[2],22:[1],23:[7],24:[6],25:[9,10],26:[11]},PBIT={21:2,23:1,24:4,26:16};
-function targets(s,side,id){const r=[];for(let i=0;i<64;i++){const p=s.b[i];if(!p||p[0]!==side||(s.v&&s.v[i]))continue;if(!(p[1]===BASE[id]||(p[1]==='K'&&id!==1)))continue;if(id===7&&ninaAdj(s.b,i,side)<0)continue;r.push(i);}return r;}
+function targets(s,side,id){const r=[];for(let i=0;i<64;i++){const p=s.b[i];if(!p||p[0]!==side||(s.v&&s.v[i]))continue;if(p[1]!==BASE[id])continue;if(id===7&&ninaAdj(s.b,i,side)<0)continue;r.push(i);}return r;}
 const carryT=(s,side)=>{const r=[];if(!s.v)return r;for(let i=0;i<64;i++)if(s.b[i]&&s.b[i][0]===side&&(s.v[i]===9||s.v[i]===10)&&!(s.g[i]&8))r.push(i);return r;};
 function carryCard(s,sq){const G=s.g.slice(),Q=s.q.slice();G[sq]|=8;if(s.v[sq]===10)Q[sq]&=~7;return{...s,g:G,q:Q};}
 function swapCard(s,side,id,sq){
  const b=s.b.slice(),V=s.v?s.v.slice():Array(64).fill(0),Q=s.q?s.q.slice():Array(64).fill(0),G=s.g?s.g.slice():Array(64).fill(0),cs={...s.cs};
  const wasK=b[sq][1]==='K'&&!V[sq];
  V[sq]=id;Q[sq]=id===10?sq<<5:0;G[sq]|=2;
- if(wasK){if(id!==1)G[sq]|=16;cs[side+'K']=0;cs[side+'Q']=0;}
+ if(wasK){cs[side+'K']=0;cs[side+'Q']=0;}
  b[sq]=side+(id===1?'K':(id===2||id===3)?'P':'X');
  if(id===7){const ns=ninaAdj(b,sq,side);b[ns]=side+'P';V[ns]=8;Q[ns]=0;G[ns]=2;}
  return{...s,b,v:V,q:Q,g:G,cs,ex:null};
@@ -564,7 +583,7 @@ function pinfo(i){
  if(v===5){const N=['킹 1칸','룩 3칸','킹+후방 1칸','퀸','비숍'];h+='<div class="stp">'+N.map((x,k)=>'<span class="'+(k===q?'on':'')+'">'+'①②③④⑤'[k]+'</span>').join('')+'</div><div>['+(q+1)+': '+N[q]+'] → 다음: '+N[(q+1)%5]+'</div>';}
  if(v===6)h+='<div>이탈: '+(q>0?'사용 불가 (남은 턴 '+q+')':'사용 가능')+(Ac&4?' · 강화됨(잡기 가능, 인접 2칸)':'')+'</div>';
  if(v===2){const L=[];for(const[n,bt]of[['나이트',1],['비숍',2],['룩',4],['퀸',8],['킹',16]])if(q&bt)L.push(n);h+='<div>흡수한 행마: '+(L.length?L.join(', '):'아직 없음')+'</div>';if(Ac&2)h+='<div>집행 유예: '+(q&64?'진행 중 (이번 턴에 적을 잡아야 살아남아요)':q&32?'이미 사용함':'대기 중')+'</div>';}
- if(v===7||v===8)h+='<div>거리 제한: 체비쇼프 '+((Ac&1)?4:3)+'칸 이내</div>';
+ if(v===7||v===8)h+='<div>거리 제한: 체비쇼프 '+((Ac&1)?4:3)+'칸 이내 · 한 턴에 둘 다 움직이거나 하나만 움직이고 넘길 수 있어요</div>';
  if(v===7)h+='<div>'+(S.v.some((x,j)=>x===8&&S.b[j]&&S.b[j][0]===col)?'니나와 함께 있어요':'니나 부활까지 '+(2-q)+'턴')+'</div>';
  if(v===9&&(g&8))h+='<div>강화됨: 가호 대신 2칸 이내 적 포획</div>';
  if(v===10){if(g&8){const k=(q>>3)&3;h+='<div>강화됨 · 고결한 마음 '+k+'/3 스택'+(k>=2?' (모든 행마 +1칸)':'')+'</div>';}else h+='<div>기적 실현: '+((q&7)>0?'쿨타임 '+(q&7)+'턴':'사용 가능')+'</div>';}
@@ -607,7 +626,7 @@ function botCards(){
   if(c.id===22){if(S.v&&S.v.some((z,j)=>z===1&&S.b[j]&&S.b[j][0]===sd)){S={...S,un:1};c.used=true;renderTray();out=CARD[22].n;}continue;}
   if(c.id===25){const ts=carryT(S,sd);if(ts.length){S=carryCard(S,ts[0]);c.used=true;renderTray();draw();out=CARD[25].n;break;}continue;}
   if(c.id>=20)continue;
-  const ts=targets(S,sd,c.id).filter(x=>S.b[x][1]!=='K');if(!ts.length)continue;
+  const ts=targets(S,sd,c.id);if(!ts.length)continue;
   const adv=i=>sd==='w'?7-(i>>3):(i>>3);
   const sq=BASE[c.id]==='P'?ts.slice().sort((a,b)=>adv(b)-adv(a))[0]:ts[0];
   S=swapCard(S,sd,c.id,sq);c.used=true;renderTray();draw();snd('promo');out=CARD[c.id].n;break;}
@@ -662,7 +681,7 @@ function play(m){
  if(seen.get(k)>=3){end('같은 상태가 세 번 나타나 무승부입니다');return;}
  if(S.hm>=100){end('양측 50수 동안 폰 이동·포획이 없어 무승부입니다');return;}
  if(!gen(S).length){end(S.t===me?'움직일 수 있는 기물이 없어 패배했습니다':'상대가 움직일 수 없어 승리했습니다');return;}
- if(S.ex&&S.t===me&&S.ex.k==='e'){sel=S.ex.sq;tg=gen(S).filter(x=>x.f===sel&&!x.pass);draw();}
+ if(S.ex&&S.t===me&&(S.ex.k==='e'||S.ex.k==='d')){sel=S.ex.sq;tg=gen(S).filter(x=>x.f===sel&&!x.pass);draw();}
  const dk=nextDraft();if(!over&&!S.ex&&dk){startDraft(dk);return;}
  if(S.t!==me)bot();
 }
