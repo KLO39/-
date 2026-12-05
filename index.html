@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>증강 체스 상대 봇</title>
+<style>
+:root{color-scheme:light;--bg:#eceff3;--fg:#14181d;--mut:#59626e;--l:#f3e1bd;--d:#9a6a3a;--card:#f8fafc;--bd:#cdd5df;--ac:#d9961a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12161b;--fg:#e6eaef;--mut:#98a2b0;--l:#f3e1bd;--d:#9a6a3a;--card:#1b2129;--bd:#2c3540;--ac:#f0b84a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161b;--fg:#e6eaef;--mut:#98a2b0;--l:#f3e1bd;--d:#9a6a3a;--card:#1b2129;--bd:#2c3540;--ac:#f0b84a}
+body{margin:0;padding:14px 8px 24px;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px}
+h1{font-size:20px;margin:4px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+button{cursor:pointer;background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.st{min-height:24px;font-weight:600}
+#pm{display:none}
+.mut{color:var(--mut);font-size:13px}
+#bd{--s:min(11.4vw,56px);display:grid;grid-template-columns:repeat(8,var(--s));border:3px solid #5b3d1e;border-radius:6px;overflow:hidden;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-user-select:none}
+.sq{width:var(--s);height:var(--s);font-size:calc(var(--s)*.82);line-height:1;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-family:"Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols","DejaVu Sans",serif}
+.l{background:var(--l)}.d{background:var(--d)}
+.pw{color:#fff;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,0 0 3px #000}
+.pb{color:#1b1b1b;text-shadow:0 0 1px rgba(255,255,255,.95),0 0 2px rgba(255,255,255,.7)}
+.last{box-shadow:inset 0 0 0 100px rgba(255,235,59,.5)}
+.mv::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,85,30,.62)}
+.cp{box-shadow:inset 0 0 0 4px rgba(20,85,30,.78)}
+.sel{box-shadow:inset 0 0 0 4px #1e6fff,inset 0 0 0 100px rgba(30,111,255,.2)}
+.co{position:absolute;font:800 calc(var(--s)*.2)/1 sans-serif;pointer-events:none;text-shadow:none}
+.l .co{color:#9a6a3a}.d .co{color:#f3e1bd}
+.sq i{position:absolute;right:1px;bottom:1px;font:700 calc(var(--s)*.26)/1 sans-serif;font-style:normal;color:#14181d;background:var(--ac);border-radius:3px;padding:1px 2px;text-shadow:none}
+details{max-width:460px;font-size:14px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px}
+summary{cursor:pointer;font-weight:600}
+li{margin:3px 0}
+.tr{width:100%;max-width:460px;display:flex;flex-direction:column;gap:6px}
+.rw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:34px}.lb{font-size:13px;color:var(--mut);width:42px;flex:none}
+.chip{padding:5px 11px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font-size:13px;cursor:pointer;line-height:1.35}
+.chip.used{opacity:.45;text-decoration:line-through}.chip.on{outline:2px solid #1e6fff}
+.ip{display:none;width:100%;max-width:460px;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font-size:14px}
+.ip h3{margin:0 0 4px;font-size:15px}.ef{margin-top:8px;padding-top:6px;border-top:1px dashed var(--bd)}
+.stp{display:flex;gap:10px;font-size:26px;margin:6px 0}.stp span{opacity:.28}.stp span.on{opacity:1;color:#d9961a}.stp span.nx{opacity:1;outline:2px dashed #d9961a;border-radius:6px}
+.dc{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.dc .chip{flex:1 1 90px;text-align:left}
+.bs{outline:3px solid #ffd23f;outline-offset:-3px}.fr{filter:saturate(.45)}
+.ry::before{content:"♔";position:absolute;left:2px;top:0;font-size:calc(var(--s)*.22);color:#d4af37;text-shadow:none}
+.pt{box-shadow:inset 0 0 0 3px rgba(60,150,255,.85)}
+.chip.en{border-color:#d9961a}
+</style>
+</head>
+<body>
+<h1>증강 체스 상대 봇</h1>
+<div class="bar">
+<label>난이도 <select id="lv"><option value="1">쉬움 · SF 1350</option><option value="2" selected>보통 · SF 1800</option><option value="3">어려움 · SF 2400</option><option value="4">최강 · SF 최대</option></select></label>
+<label>내 색 <select id="sd"><option value="w">백</option><option value="b">흑</option></select></label>
+<button id="nw">새 게임</button>
+<button id="mu" title="소리">🔊</button>
+<button id="ps" style="display:none">넘기기</button>
+</div>
+<div id="st" class="st"></div>
+<div id="pm" class="bar"></div>
+<div id="bd"></div>
+<div id="info" class="mut"></div>
+<div id="eg" class="mut"></div>
+<div id="tr" class="tr"></div>
+<div id="ip" class="ip"></div>
+<details>
+<summary>적용된 규칙</summary>
+<ul>
+<li>체크메이트가 없습니다. 상대 킹을 잡으면 승리하고, 킹은 공격받는 칸으로도 갈 수 있습니다.</li>
+<li>스테일메이트가 없습니다. 움직일 수 있는 기물이 하나도 없으면 패배합니다.</li>
+<li>폰 이동·기물 포획 없이 양측이 각각 50수를 두거나 같은 상태가 세 번째 나타나면 무승부입니다.</li>
+<li>앙파상은 지원합니다. 캐슬링은 킹·룩이 움직이지 않았고 사이가 비어 있으면 가능합니다(체크 조건 없음). 프로모션은 퀸·룩·비숍·나이트 중에서 고릅니다. 앙파상과 캐슬링 처리는 구현 가정입니다.</li>
+<li>봇은 기물 가치(폰 1, 나이트·비숍 3, 룩 5, 퀸 9), 비숍 쌍, 통과한 폰을 반영해 수를 고릅니다.</li>
+<li>봇은 스톡피쉬 19(lite)를 쓰고, 파일을 못 찾으면 내장 엔진으로 둡니다. 이동·포획·체크·킹 포획에 소리가 나며 스피커 버튼으로 끌 수 있습니다.</li>
+<li>변형 기물 증강은 시작·20턴·40턴에, 기물 강화 증강은 10턴·30턴·50턴에 3장 중 1장을 고릅니다(각 3번). 변형 기물 증강은 체스판 아래 증강 판에서 내 턴에 사용해 바꿀 기물(킹 포함)을 직접 고릅니다. 바꾼 기물은 그 턴에 적을 잡을 수 없습니다. 킹을 제물로 소환한 변형 기물은 킹 역할을 하며 잡히면 게임이 끝납니다. 변형 기물이 있는 판에서는 봇이 스톡피쉬 대신 내장 엔진을 씁니다.</li>
+</ul>
+</details>
+<script>
+const GL={P:'\u265F\uFE0E',N:'\u265E',B:'\u265D',R:'\u265C',Q:'\u265B',K:'\u265A'};
+const V={P:100,N:320,B:330,R:500,Q:900,K:20000,X:0},WIN=100000;
+const PB=[0,0,0,10,25,60,150,350,0]; // 통과한 폰 보너스(상대 랭크별)
+const ND=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const KD=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const BD=[[-1,-1],[-1,1],[1,-1],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]],QD=BD.concat(RD);
+const LV={1:{d:2,t:300,r:.2,elo:1350,ms:300},2:{d:3,t:700,r:.05,elo:1800,ms:500},3:{d:4,t:1500,r:0,elo:2400,ms:800},4:{d:6,t:2500,r:0,elo:0,ms:1500}};
+const CP={}; // 변형 기물 등록부: 고른 기물을 여기에 추가합니다
+// 변형 기물 수 생성: m은 이동(끝 칸에 적이 있으면 포획), r은 제자리 원거리 포획
+function cust(s,i,m){
+ const b=s.b,t=s.t,o=CP[b[i][1]],r=i>>3,c=i&7;
+ for(const[dr,dc,n]of o.m){
+  let rr=r,cc=c;
+  for(let k=0;k<n;k++){
+   rr+=dr;cc+=dc;if(rr<0||rr>7||cc<0||cc>7)break;
+   const to=rr*8+cc,q=b[to];
+   if(!q)m.push({f:i,t:to});
+   else{if(q[0]!==t)m.push({f:i,t:to});break;}
+  }
+ }
+ if(o.r)for(const[dr,dc]of o.r){
+  let rr=r,cc=c;
+  for(let k=1;k<=o.hi;k++){
+   rr+=dr;cc+=dc;if(rr<0||rr>7||cc<0||cc>7)break;
+   const q=b[rr*8+cc];
+   if(q){if(q[0]!==t&&k>=o.lo)m.push({f:i,t:rr*8+cc,st:1});break;}
+  }
+ }
+}
+let S,me='w',lvl=2,hist=[],mute=false,AC=null,sel=-1,tg=[],last=null,over=false,busy=false,seen=new Map(),gid=0,nodes=0,dl=0;
+const $=id=>document.getElementById(id);
+const key=s=>s.b.join('|')+s.t+s.ep+s.cs.wK+s.cs.wQ+s.cs.bK+s.cs.bQ+(s.v?s.v.join('')+s.q.join('')+s.g.join('')+(s.ex?JSON.stringify(s.ex):''):'');
+const msg=t=>{$('st').textContent=t};
+const end=t=>{over=true;msg(t);};
+
+function init(){
+ const b=Array(64).fill(null),k='RNBQKBNR';
+ for(let c=0;c<8;c++){b[c]='b'+k[c];b[8+c]='bP';b[48+c]='wP';b[56+c]='w'+k[c];}
+ return{b,t:'w',ep:-1,cs:{wK:1,wQ:1,bK:1,bQ:1},hm:0,kc:0};
+}
+
+// 의사합법 수 생성: 체크 제한 없음(킹은 공격받는 칸에도 이동 가능)
+function gen0(s){
+ const m=[],b=s.b,t=s.t;
+ for(let i=0;i<64;i++){
+  const p=b[i];if(!p||p[0]!==t)continue;
+  const r=i>>3,c=i&7,k=p[1];
+  if(k==='P'){
+   const d=t==='w'?-1:1,r1=r+d,pr=r1===(t==='w'?0:7);
+   if(!b[r1*8+c]){
+    if(pr)for(const u of'QRBN')m.push({f:i,t:r1*8+c,pr:u});else m.push({f:i,t:r1*8+c});
+    if(r===(t==='w'?6:1)&&!b[(r+2*d)*8+c])m.push({f:i,t:(r+2*d)*8+c,dp:1});
+   }
+   for(const dc of[-1,1]){
+    const cc=c+dc;if(cc<0||cc>7)continue;
+    const to=r1*8+cc,q=b[to];
+    if(q&&q[0]!==t){if(pr)for(const u of'QRBN')m.push({f:i,t:to,pr:u});else m.push({f:i,t:to});}
+    else if(!q&&to===s.ep)m.push({f:i,t:to,ep:1});
+   }
+  }else if(k==='N'||k==='K'){
+   for(const[dr,dc]of k==='N'?ND:KD){
+    const rr=r+dr,cc=c+dc;if(rr<0||rr>7||cc<0||cc>7)continue;
+    const to=rr*8+cc,q=b[to];
+    if(!q||q[0]!==t)m.push({f:i,t:to});
+   }
+   if(k==='K'&&i===(t==='w'?60:4)){
+    if(s.cs[t+'K']&&!b[i+1]&&!b[i+2]&&b[i+3]===t+'R')m.push({f:i,t:i+2,ca:1});
+    if(s.cs[t+'Q']&&!b[i-1]&&!b[i-2]&&!b[i-3]&&b[i-4]===t+'R')m.push({f:i,t:i-2,ca:1});
+   }
+  }else{
+   if(CP[k]){cust(s,i,m);continue;}
+   for(const[dr,dc]of k==='B'?BD:k==='R'?RD:QD){
+    let rr=r+dr,cc=c+dc;
+    while(rr>=0&&rr<8&&cc>=0&&cc<8){
+     const to=rr*8+cc,q=b[to];
+     if(!q)m.push({f:i,t:to});
+     else{if(q[0]!==t)m.push({f:i,t:to});break;}
+     rr+=dr;cc+=dc;
+    }
+   }
+  }
+ }
+ return m;
+}
+
+function apply0(s,m){
+ const b=s.b.slice(),p=b[m.f],t=s.t,cs={...s.cs};
+ let cap=b[m.t];
+ if(m.st)b[m.t]=null;else{b[m.t]=m.pr?t+m.pr:p;b[m.f]=null;}
+ if(m.ep){const x=m.t+(t==='w'?8:-8);cap=b[x];b[x]=null;}
+ if(m.ca){const a=m.t>m.f?m.f+3:m.f-4,z=m.t>m.f?m.f+1:m.f-1;b[z]=b[a];b[a]=null;}
+ if(p[1]==='K'){cs[t+'K']=0;cs[t+'Q']=0;}
+ for(const q of[m.f,m.t]){if(q===0)cs.bQ=0;else if(q===7)cs.bK=0;else if(q===56)cs.wQ=0;else if(q===63)cs.wK=0;}
+ return{b,t:t==='w'?'b':'w',ep:m.dp?(m.f+m.t)>>1:-1,cs,hm:(p[1]==='P'||cap)?0:s.hm+1,kc:cap&&cap[1]==='K'?t:0};
+}
+
+function ev(s){
+ let sc=0;const bc=[0,0],ps=[];
+ for(let i=0;i<64;i++){
+  const p=s.b[i];if(!p)continue;
+  const r=i>>3,c=i&7,k=p[1],w=p[0]==='w';
+  let v=V[k];const cen=3.5-Math.max(Math.abs(r-3.5),Math.abs(c-3.5));const vv=s.v?s.v[i]:0;if(vv){v+=VBV[vv]||0;if(vv===2)v+=60*pop(s.q[i]);}
+  if(k==='P'){const a=w?6-r:r-1;v+=a*8+(c>1&&c<6?a*3:0);}
+  else if(k==='N'||k==='B')v+=cen*10;
+  else if(k==='Q')v+=cen*3;
+  else if(CP[k]||k==='X')v+=cen*8;
+  else if(k==='K')v-=(w?7-r:r)*12;
+  if(k==='B')bc[w?0:1]++;else if(k==='P')ps.push([r,c,w]);sc+=w?v:-v;
+ }
+ if(bc[0]>1)sc+=30;if(bc[1]>1)sc-=30;
+ for(const[r,c,w]of ps){let f=1;for(const[r2,c2,w2]of ps)if(w2!==w&&Math.abs(c2-c)<2&&(w?r2<r:r2>r)){f=0;break;}if(f){const b2=PB[w?8-r:r+1]||0;sc+=w?b2:-b2;}}
+ return sc;
+}
+
+function order(s,ms){
+ for(const m of ms){const q=s.b[m.t];m.o=(q?V[q[1]]*10-V[s.b[m.f][1]]/10:0)+(m.pr==='Q'?800:m.pr?200:0)+(m.ep?1000:0);}
+ ms.sort((x,y)=>y.o-x.o);
+}
+
+function qs(s,a,bt,ply,qd){
+ const st=(s.t==='w'?1:-1)*ev(s);
+ if(s.ex||qd<=0||st>=bt)return st;
+ if(st>a)a=st;
+ const ms=gen(s).filter(m=>s.b[m.t]||m.ep||m.pr==='Q');order(s,ms);
+ for(const m of ms){
+  const n=apply(s,m),v=n.kc?WIN-ply:n.t===s.t?qs(n,a,bt,ply+1,qd-1):-qs(n,-bt,-a,ply+1,qd-1);
+  if(v>a){a=v;if(a>=bt)return a;}
+ }
+ return a;
+}
+
+function nm(s,d,a,bt,ply){
+ if((++nodes&1023)===0&&performance.now()>dl)throw 0;
+ if(s.hm>=100)return 0;
+ if(d<=0)return qs(s,a,bt,ply,4);
+ const ms=gen(s);if(!ms.length)return ply-WIN;
+ order(s,ms);let bv=-Infinity;
+ for(const m of ms){
+  const n=apply(s,m),v=n.kc?WIN-ply:n.t===s.t?nm(n,d-1,a,bt,ply+1):-nm(n,d-1,-bt,-a,ply+1);
+  if(v>bv){bv=v;if(v>a)a=v;}
+  if(a>=bt)break;
+ }
+ return bv;
+}
+
+// 반복 심화 + 시간 제한
+function best(s,maxD,lim){
+ const ms=gen(s);order(s,ms);let bm=ms[0];nodes=0;dl=performance.now()+lim;
+ try{
+  for(let d=1;d<=maxD;d++){
+   let bv=-Infinity,bmv=null,a=-Infinity;
+   for(const m of ms){
+    const n=apply(s,m);
+    const v=(n.kc?WIN:n.t===s.t?nm(n,d-1,a,Infinity,1):-nm(n,d-1,-Infinity,-a,1))+Math.random()*2;
+    if(v>bv){bv=v;bmv=m;}
+    if(bv>a)a=bv;
+   }
+   bm=bmv;ms.sort((x,y)=>(y===bmv)-(x===bmv));
+   if(bv>=WIN-50)break;
+  }
+ }catch(e){}
+ return bm;
+}
+
+function draw(){
+ const bd=$('bd');bd.innerHTML='';
+ for(let k=0;k<64;k++){
+  const i=me==='w'?k:63-k,r=i>>3,c=i&7,p=S.b[i],d=document.createElement('div');
+  let cl='sq '+((r+c)%2?'d':'l');
+  if(i===sel)cl+=' sel';
+  if(tg.some(m=>m.t===i))cl+=p?' cp':' mv';
+  if(last&&(i===last.f||i===last.t))cl+=' last';
+  if(p){const vv=S.v?S.v[i]:0;cl+=p[0]==='w'?' pw':' pb';d.textContent=GL[vv?VG[vv]:p[1]];if(vv){const e=document.createElement('i');e.textContent=VB[vv];d.appendChild(e);}if(S.g&&S.g[i]&1)cl+=' bs';if(S.g&&S.g[i]&2)cl+=' fr';if(S.g&&S.g[i]&16&&p[1]!=='K')cl+=' ry';if(S.g&&S.g[i]&68)cl+=' pt';}
+  if(k%8===0){const e=document.createElement('b');e.className='co';e.style.cssText='left:2px;top:1px';e.textContent=8-r;d.appendChild(e);}
+  if(k>=56){const e=document.createElement('b');e.className='co';e.style.cssText='right:2px;bottom:0';e.textContent='abcdefgh'[c];d.appendChild(e);}
+  d.className=cl;d.onclick=()=>click(i);bd.appendChild(d);
+ }
+ if(!over&&!busy)msg(S.t===me?(S.ex?'추가 행동! 한 번 더 움직이거나 ‘넘기기’를 누르세요':inChk(S)?'체크! 킹이 공격받고 있어요':'내 차례입니다'):'');
+ $('info').textContent='폰 이동·포획 없이 둔 수: '+S.hm+' / 100';
+ $('ps').style.display=(S.ex&&S.t===me&&!over&&!drafting)?'':'none';
+}
+
+function click(i){
+ $('pm').style.display='none';
+ if(drafting)return;
+ if(useC>=0){if(tg.some(x=>x.t===i))doUse(i);else{useC=-1;tg=[];draw();}return;}
+ pinfo(i);
+ if(over||busy||S.t!==me)return;
+ if(sel>=0){const ms=tg.filter(x=>x.t===i);if(ms.length){if(ms.length>1||ms[0].pr)pick(ms);else play(ms[0]);return;}}
+ const p=S.b[i];
+ if(p&&p[0]===me){sel=i;tg=gen(S).filter(m=>m.f===i);}else{sel=-1;tg=[];}
+ draw();
+}
+
+const uci=m=>'abcdefgh'[m.f&7]+(8-(m.f>>3))+'abcdefgh'[m.t&7]+(8-(m.t>>3))+(m.pr?m.pr.toLowerCase():'');
+const hasVar=()=>!!(S.v&&S.v.some(x=>x));
+function inChk(s){const k=kingOf(s,s.t);if(k<0)return false;return gen({...s,t:s.t==='w'?'b':'w',ep:-1,ex:null}).some(x=>x.t===k);}
+function snd(k){
+ if(mute)return;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){return}
+ const n=AC.currentTime;
+ const T=(f,d,ty,v,at)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,n+at);g.gain.setValueAtTime(.0001,n+at);g.gain.exponentialRampToValueAtTime(v,n+at+.01);g.gain.exponentialRampToValueAtTime(.0001,n+at+d);o.connect(g);g.connect(AC.destination);o.start(n+at);o.stop(n+at+d+.02);};
+ const N=(d,v,hp)=>{const c=AC.sampleRate*d|0,b=AC.createBuffer(1,c,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<c;i++)x[i]=(Math.random()*2-1)*(1-i/c);const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.buffer=b;g.gain.value=v;s.connect(f);f.connect(g);g.connect(AC.destination);s.start(n);};
+ if(k==='move'){N(.05,.3,1500);T(190,.07,'triangle',.18,0);}
+ else if(k==='cap'){N(.1,.6,600);T(130,.14,'square',.2,0);T(80,.18,'triangle',.26,.02);}
+ else if(k==='promo'){T(523,.09,'triangle',.18,0);T(784,.16,'triangle',.18,.09);}
+ else if(k==='chk'){T(880,.1,'square',.1,0);T(1175,.18,'square',.1,.12);}
+ else if(k==='end'){N(.5,.45,200);T(196,.9,'sawtooth',.14,0);T(147,1.1,'triangle',.22,0);T(98,1.5,'sine',.3,.15);}
+}
+// ===== 스톡피쉬 연결 (같은 폴더의 파일을 먼저, 안 되면 CDN, 그래도 안 되면 내장 엔진) =====
+const SF={w:null,ok:false,st:'엔진 준비 중',cb:null};
+function showEng(){const L=LV[lvl];$('eg').textContent='엔진: '+(SF.ok?'스톡피쉬 19'+(L.elo?' · 제한 레이팅 '+L.elo:' · 최대 세기'):SF.st);}
+function mkW(k){
+ if(k==='local')return new Worker('stockfish-19-lite-single.js');
+ const b='https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/',W=b+'stockfish-19-lite-single.wasm';
+ const src="const W='"+W+"',f=self.fetch;self.fetch=function(u,o){const s=String(u&&u.url||u);return f.call(self,s.endsWith('.wasm')?W:u,o)};importScripts('"+b+"stockfish-19-lite-single.js');";
+ return new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+}
+function sfInit(){
+ const ks=['local','cdn'];let i=0;
+ const nx=()=>{
+  if(i>=ks.length){SF.ok=false;SF.st='내장 엔진 사용 중 (스톡피쉬 파일을 찾지 못함)';showEng();return;}
+  const k=ks[i++];let w,done=false,tm;
+  try{w=mkW(k);}catch(e){nx();return;}
+  const fail=()=>{if(done)return;done=true;clearTimeout(tm);try{w.terminate()}catch(e){}nx();};
+  tm=setTimeout(fail,k==='local'?6000:20000);
+  w.onerror=fail;
+  w.onmessage=e=>{
+   if(done)return;const l=String(e.data);
+   if(l.indexOf('uciok')>=0)w.postMessage('isready');
+   else if(l.indexOf('readyok')>=0){done=true;clearTimeout(tm);SF.w=w;SF.ok=true;w.onerror=null;w.onmessage=ev=>{if(SF.cb)SF.cb(String(ev.data));};showEng();}
+  };
+  SF.st='스톡피쉬 불러오는 중…';showEng();
+  w.postMessage('uci');
+ };
+ nx();
+}
+function sfMove(L,cb){
+ const w=SF.w;let fin=false;
+ const t=setTimeout(()=>{if(fin)return;fin=true;SF.cb=null;SF.ok=false;try{w.terminate()}catch(e){}SF.w=null;SF.st='내장 엔진 사용 중 (스톡피쉬 응답 없음)';showEng();cb(null);sfInit();},L.ms+8000);
+ SF.cb=l=>{const m=/^bestmove (\S+)/.exec(l);if(m&&!fin){fin=true;clearTimeout(t);SF.cb=null;cb(m[1]==='(none)'?null:m[1]);}};
+ w.postMessage('setoption name UCI_LimitStrength value '+(L.elo?'true':'false'));
+ if(L.elo)w.postMessage('setoption name UCI_Elo value '+L.elo);
+ w.postMessage('position startpos'+(hist.length?' moves '+hist.join(' '):''));
+ w.postMessage('go movetime '+L.ms);
+}
+// ===== 변형 기물 · 증강 =====
+const VN={1:'키아라',2:'재키',3:'아델라',4:'세레스',5:'알렉스',6:'쇼이치',7:'클로에',8:'니나',9:'요한',10:'샬럿',11:'카티야'},VB={1:'키',2:'재',3:'아',4:'세',5:'알',6:'쇼',7:'클',8:'니',9:'요',10:'샬',11:'카'},VG={1:'K',2:'P',3:'P',4:'B',5:'N',6:'N',7:'R',8:'P',9:'P',10:'R',11:'B'};
+const VBV={1:50,2:60,3:100,4:350,5:400,6:350,7:450,8:60,9:120,10:350,11:380},ABS={N:1,B:2,R:4,Q:8,K:16},VABS={1:16,4:16,5:8,6:1,7:16,9:16,10:16,11:16};
+const inb=(r,c)=>r>=0&&r<8&&c>=0&&c<8,dist=(a,b)=>Math.max(Math.abs((a>>3)-(b>>3)),Math.abs((a&7)-(b&7)));
+const pop=n=>{let c=0;while(n){c+=n&1;n>>=1;}return c;};
+const kingOf=(s,c)=>{for(let i=0;i<64;i++){const p=s.b[i];if(p&&p[0]===c&&(p[1]==='K'||(s.g&&s.g[i]&16)))return i;}return -1;};
+function ninaAdj(b,ci,t){const d=t==='w'?-1:1,r=ci>>3,c=ci&7;for(const[a,e]of[[d,0],[d,-1],[d,1],[0,-1],[0,1],[-d,-1],[-d,1],[-d,0]]){const rr=r+a,c2=c+e;if(inb(rr,c2)&&rr!==(t==='w'?0:7)&&!b[rr*8+c2])return rr*8+c2;}return -1;}
+function ninaRnd(b,ci,t,lim,seed){const r=ci>>3,c=ci&7,L=[];for(let rr=r-lim;rr<=r+lim;rr++)for(let c2=c-lim;c2<=c+lim;c2++)if(inb(rr,c2)&&rr!==(t==='w'?0:7)&&!b[rr*8+c2])L.push(rr*8+c2);return L.length?L[seed%L.length]:-1;}
+function gen(s){return s.v?genV(s):gen0(s);}
+function apply(s,m){const n=s.v?applyV(s,m):apply0(s,m);if(n.a===undefined&&s.a)n.a=s.a;return n;}
+function genV(s){
+ const b=s.b,V=s.v,Q=s.q,G=s.g,t=s.t,o=t==='w'?'b':'w',ex=s.ex,d=t==='w'?-1:1,out=[];
+ const A=s.a?s.a[t]:0,Ao=s.a?s.a[o]:0,lim=(A&1)?4:3;
+ const roy=i=>b[i]&&(b[i][1]==='K'||(G[i]&16));
+ const kp=sq=>{const r=sq>>3,c=sq&7,col=b[sq][0];for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++){const rr=r+a,c2=c+e;if(inb(rr,c2)){const x=rr*8+c2;if(V[x]===4&&b[x]&&b[x][0]===col)return true;}}return false;};
+ const cap=(to,nc)=>{const q=b[to];if(!q||q[0]===t)return false;const g=G[to];if(g&32)return true;return !nc&&!(g&4)&&!(roy(to)&&kp(to));};
+ const P=(f,to,x)=>{const m={f,t:to};if(x)Object.assign(m,x);const q=b[to];if(q&&q[0]!==t){const g=G[to];if(!(g&32)){if(g&65)m.bz=1;else if(V[to]===2&&(Ao&2)&&!(Q[to]&32))m.rp=1;}}out.push(m);};
+ const step=(f,a,e,nc,x)=>{const rr=(f>>3)+a,c2=(f&7)+e;if(!inb(rr,c2))return;const to=rr*8+c2;if(!b[to]||cap(to,nc))P(f,to,x);};
+ const slide=(f,a,e,n,nc,x)=>{let rr=f>>3,c2=f&7;for(let k=0;k<n;k++){rr+=a;c2+=e;if(!inb(rr,c2))break;const to=rr*8+c2;if(!b[to])P(f,to,x);else{if(cap(to,nc))P(f,to,x);break;}}};
+ const two=(f,a,e,nc,need)=>{const r1=(f>>3)+a,c1=(f&7)+e,r2=r1+a,c2=c1+e;if(inb(r2,c2)&&!b[r1*8+c1]){const to=r2*8+c2;if((!need||need(to))&&(!b[to]||cap(to,nc)))P(f,to);}};
+ const ray=(f,vac,a,e,mn,mx,fn)=>{let rr=f>>3,c2=f&7;for(let k=1;k<=mx;k++){rr+=a;c2+=e;if(!inb(rr,c2))return;const x=rr*8+c2;if(b[x]&&x!==vac){if(k>=mn)fn(x,k);return;}}};
+ const okx=(x,nc)=>cap(x,nc)&&((G[x]&32)||!(G[x]&65));
+ const pawn=(f,nc,front,noLast)=>{
+  const r=f>>3,c=f&7,r1=r+d,pr=r1===(t==='w'?0:7);
+  const em=(to,x)=>{if(pr){if(noLast)return;for(const u of'QRBN')P(f,to,{...x,pr:u});}else P(f,to,x);};
+  if(inb(r1,c)){const to=r1*8+c;
+   if(!b[to]){em(to,null);if(!pr&&r===(t==='w'?6:1)&&!b[to+d*8])P(f,to+d*8,{dp:1});}
+   else if(front&&cap(to,nc))em(to,null);}
+  for(const e of[-1,1]){const c2=c+e;if(!inb(r1,c2))continue;const to=r1*8+c2;
+   if(b[to]){if(cap(to,nc))em(to,null);}else if(to===s.ep&&!nc)P(f,to,{ep:1});}
+ };
+ const king=(f,nc,x)=>{for(const[a,e]of KD)step(f,a,e,nc,x);
+  if(!ex&&!nc&&f===(t==='w'?60:4)){const R=t+'R';
+   if(s.cs[t+'K']&&!b[f+1]&&!b[f+2]&&b[f+3]===R)P(f,f+2,{ca:1,...x});
+   if(s.cs[t+'Q']&&!b[f-1]&&!b[f-2]&&!b[f-3]&&b[f-4]===R)P(f,f-2,{ca:1,...x});}};
+ const link=(st,pv)=>{const o2=V.findIndex((x,j)=>x===pv&&b[j]&&b[j][0]===t);if(o2>=0)for(let j=out.length-1;j>=st;j--)if(dist(out[j].t,o2)>lim)out.splice(j,1);};
+ for(let i=0;i<64;i++){
+  const p=b[i];if(!p||p[0]!==t)continue;
+  const k=p[1],v=V[i],nc=!!(G[i]&2),q=Q[i],gi=G[i],st=out.length;
+  if(ex&&ex.k!=='x'){
+   if(i!==ex.sq)continue;
+   if(ex.k==='e'){
+    if(!b[ex.from])P(i,ex.from,{esc:1});
+    if(A&4){for(const[a,e]of QD){const r1=(i>>3)+a,c1=(i&7)+e;if(!inb(r1,c1))continue;const x1=r1*8+c1;
+      if(!b[x1]){P(i,x1,{esc:1});const r2=r1+a,c2=c1+e;if(inb(r2,c2)){const x2=r2*8+c2;if(!b[x2]||cap(x2,false))P(i,x2,{esc:1});}}
+      else if(cap(x1,false))P(i,x1,{esc:1});}}
+    else{for(const[a,e]of KD){const rr=(i>>3)+a,c2=(i&7)+e;if(inb(rr,c2)&&!b[rr*8+c2])P(i,rr*8+c2,{esc:1});}}
+   }
+   else if(ex.k==='m'){
+    for(const[a,e]of QD){let rr=i>>3,c2=i&7,emp=[],fr=false;for(;;){rr+=a;c2+=e;if(!inb(rr,c2))break;const x=rr*8+c2;if(b[x]){fr=b[x][0]===t;break;}emp.push(x);}
+     if(fr)for(let j=0;j<Math.min(2,emp.length);j++)P(i,emp[j],{mv:1});}
+   }
+   else if(ex.k==='r'){for(const e of[0,-1,1]){const rr=(i>>3)-d,c2=(i&7)+e;if(inb(rr,c2)&&!b[rr*8+c2])P(i,rr*8+c2,{rt:1});}}
+   continue;}
+  if(!v){
+   if(k==='P')pawn(i,nc,false,false);
+   else if(k==='N'){for(const[a,e]of ND)step(i,a,e,nc);}
+   else if(k==='B'){for(const[a,e]of BD)slide(i,a,e,7,nc);}
+   else if(k==='R'){for(const[a,e]of RD)slide(i,a,e,7,nc);}
+   else if(k==='Q'){for(const[a,e]of QD)slide(i,a,e,7,nc);}
+   else if(k==='K')king(i,nc,null);
+  }
+  else if(v===1)king(i,nc,null);
+  else if(v===2){pawn(i,nc,true,false);if(q&1)for(const[a,e]of ND)step(i,a,e,nc);if(q&2)for(const[a,e]of BD)slide(i,a,e,7,nc);if(q&4)for(const[a,e]of RD)slide(i,a,e,7,nc);if(q&8)for(const[a,e]of QD)slide(i,a,e,7,nc);if(q&16)for(const[a,e]of KD)step(i,a,e,nc);}
+  else if(v===3){if(q<2)pawn(i,nc,false,false);else for(const[a,e]of QD)slide(i,a,e,7,nc);}
+  else if(v===4){for(const[a,e]of KD)step(i,a,e,nc);let ks=-1;for(let j=0;j<64;j++)if(b[j]&&b[j][0]===t&&roy(j)){ks=j;break;}if(ks>=0)for(const[a,e]of KD)two(i,a,e,nc,to=>dist(to,ks)<=1);}
+  else if(v===5){
+   if(q===0||q===2){for(const[a,e]of KD)step(i,a,e,nc);if(q===2)two(i,-d,0,nc);}
+   else if(q===1){for(const[a,e]of RD)slide(i,a,e,3,nc);}
+   else if(q===3){for(const[a,e]of QD)slide(i,a,e,7,nc);}
+   else{for(const[a,e]of BD)slide(i,a,e,7,nc);}
+  }
+  else if(v===6){for(const[a,e]of ND)step(i,a,e,nc);for(const[a,e]of KD)step(i,a,e,nc);}
+  else if(v===7){for(const[a,e]of KD)step(i,a,e,nc);for(const[a,e]of RD)two(i,a,e,nc);link(st,8);}
+  else if(v===8){pawn(i,nc,true,true);link(st,7);}
+  else if(v===9){const carry=!!(gi&8);for(const[a,e]of KD){const rr=(i>>3)+a,c2=(i&7)+e;if(!inb(rr,c2))continue;const to=rr*8+c2;if(b[to]&&!cap(to,nc))continue;
+    if(a===d){
+     if(carry){if(!b[to])for(const[a2,e2]of KD)ray(to,i,a2,e2,1,2,x=>{if(okx(x,nc))P(i,to,{cx:x});});}
+     else{for(const[a2,e2]of KD){const r3=rr+a2,c3=c2+e2;if(!inb(r3,c3))continue;const x=r3*8+c3;if(x!==i&&b[x]&&b[x][0]===t)P(i,to,{bl:x});}}
+    }
+    P(i,to,{bl:-1});}}
+  else if(v===10){
+   const stk=(q>>3)&3,n=stk>=2?2:1,R=stk>=2?3:2;
+   if(!(gi&8)){for(const[a,e]of RD)step(i,a,e,nc);if((q&7)===0)out.push({f:i,t:i,mir:1});}
+   else{
+    for(const[a,e]of RD)slide(i,a,e,n,nc);
+    for(const[a,e]of QD)ray(i,-1,a,e,1,R,x=>{if(cap(x,nc))P(i,x,{st:1});});
+    for(const[a,e]of RD){let rr=i>>3,c2=i&7;for(let k2=0;k2<n;k2++){rr+=a;c2+=e;if(!inb(rr,c2))break;const to=rr*8+c2;if(b[to]&&!cap(to,nc))break;
+      for(const[a2,e2]of QD)ray(to,i,a2,e2,1,R,x=>{if(okx(x,nc))P(i,to,{cx:x});});
+      if(b[to])break;}}
+   }
+  }
+  else if(v===11){
+   for(const[a,e]of RD)step(i,a,e,nc);
+   const mx=(A&16)?5:3;
+   for(const[a,e]of RD)ray(i,-1,a,e,3,mx,x=>{if(cap(x,nc))P(i,x,{st:1,sn:1});});
+   if(A&16)for(const[a,e]of RD){const rr=(i>>3)+a,c2=(i&7)+e;if(!inb(rr,c2))continue;const to=rr*8+c2;if(b[to])continue;
+    for(const[a2,e2]of RD)ray(to,i,a2,e2,2,2,x=>{if(okx(x,nc))P(i,to,{cx:x,sn:1,fw:a===d?1:0});});}
+  }
+ }
+ if(ex)out.push({pass:1});
+ const sk=new Set(),res=[];
+ for(const m of out){const k=m.f+','+m.t+','+(m.pr||'')+','+(m.bl===undefined?'':m.bl)+','+(m.cx===undefined?'':m.cx)+','+(m.ep?1:0)+(m.dp?1:0)+(m.ca?1:0)+(m.esc?1:0)+(m.pass?1:0)+(m.bz?1:0)+(m.rp?1:0)+(m.st?1:0)+(m.mir?1:0)+(m.mv?1:0)+(m.rt?1:0);if(!sk.has(k)){sk.add(k);res.push(m);}}
+ return res;
+}
+function applyV(s,m){
+ const t=s.t,o=t==='w'?'b':'w',b=s.b.slice(),V=s.v.slice(),Q=s.q.slice(),G=s.g.slice(),cs={...s.cs};
+ const A=s.a?s.a[t]:0,Ao=s.a?s.a[o]:0,lim=(A&1)?4:3;let kst=s.ks||{w:0,b:0};
+ let ep=-1,hm=s.hm+1,kc=0,ex=null,end=true,moved=-1;
+ const kill=x=>{b[x]=null;V[x]=0;Q[x]=0;G[x]=0;};
+ const nina=c=>V.findIndex((v,j)=>v===8&&b[j]&&b[j][0]===c);
+ const grab=x=>({pc:b[x],pv:V[x],pq:Q[x],pg:G[x]});
+ const shield=c=>{for(let i=0;i<64;i++)if(b[i]&&b[i][0]===c&&(b[i][1]==='K'||(G[i]&16))){G[i]|=64;kst={...kst,[c]:5};return;}};
+ const after=ci=>{
+  if(ci.pc[1]==='K'||(ci.pg&16))kc=t;
+  if(ci.pv===7){const n=nina(ci.pc[0]);if(n>=0)kill(n);}
+  if(ci.pv===10&&(ci.pg&8)&&((ci.pq>>3)&3)===3){const og=(ci.pq>>5)&63,c=ci.pc[0];if(!b[og]){b[og]=c+'X';V[og]=10;Q[og]=og<<5;G[og]=0;}else shield(c);}
+ };
+ const stack=(x,n)=>{const st=Math.min(3,((Q[x]>>3)&3)+n);Q[x]=(Q[x]&~(3<<3))|(st<<3);};
+ if(m.bz){const g=G[m.t];if(g&1)G[m.t]&=~1;else if(g&64){G[m.t]&=~64;kst={...kst,[b[m.t][0]]:0};}}
+ else if(m.rp){Q[m.t]|=96;}
+ else if(m.mir){
+  const f=m.f,r=f>>3,c=f&7;Q[f]=(Q[f]&~7)|6;
+  for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++){const rr=r+a,c2=c+e;if(inb(rr,c2)){const x=rr*8+c2;if(b[x]&&b[x][0]===t)G[x]|=4;}}
+  ex={k:'m',sq:f};end=false;
+ }
+ else if(m.st){
+  const f=m.f,x=m.t,pv=V[f],ci=grab(x);kill(x);after(ci);hm=0;moved=f;
+  if(pv===10&&(G[f]&8))stack(f,2);
+  if(pv===11&&(A&16)&&!kc){ex={k:'r',sq:f};end=false;}
+ }
+ else if(!m.pass){
+  const f=m.f,to=m.t,p=b[f],pv=V[f],pq=Q[f];
+  let cp=b[to],ci=cp?grab(to):null;
+  if(m.ep){const x=to+(t==='w'?8:-8);cp=b[x];ci=grab(x);kill(x);}
+  b[to]=p;V[to]=pv;Q[to]=pq;G[to]=G[f];b[f]=null;V[f]=0;Q[f]=0;G[f]=0;moved=to;
+  if(m.pr){b[to]=t+m.pr;V[to]=0;Q[to]=0;}
+  if(m.ca){const a=to>f?f+3:f-4,z=to>f?f+1:f-1;b[z]=b[a];b[a]=null;V[z]=V[a];V[a]=0;Q[z]=Q[a];Q[a]=0;G[z]=G[a];G[a]=0;}
+  if(p[1]==='K'){cs[t+'K']=0;cs[t+'Q']=0;}
+  for(const x of[f,to]){if(x===0)cs.bQ=0;else if(x===7)cs.bK=0;else if(x===56)cs.wQ=0;else if(x===63)cs.wK=0;}
+  if(m.dp)ep=(f+to)>>1;
+  if(p[1]==='P'||cp)hm=0;
+  if(cp)after(ci);
+  if(!m.pr){
+   if(pv===1&&cp&&(!s.ex||s.un)&&!kc){ex={k:'x'};end=false;}
+   if(pv===2&&cp){Q[to]|=ci.pv?(VABS[ci.pv]||0):(ABS[cp[1]]||0);Q[to]&=~64;}
+   if(pv===3)Q[to]=(pq+1)%3;
+   if(pv===5)Q[to]=(pq+1)%5;
+   if(pv===6&&!m.esc){if(dist(f,to)===1)Q[to]=2;else if(cp&&pq===0&&!s.ex&&!kc){ex={k:'e',sq:to,from:f};end=false;}}
+   if(pv===10&&(G[to]&8)&&cp)stack(to,1);
+   if(pv===9&&m.bl>=0)G[m.bl]|=1;
+   if(m.cx!==undefined){const x=m.cx,vc=b[x];if(vc){const g=G[x];
+    if(!(g&32)&&(g&1))G[x]&=~1;
+    else if(!(g&32)&&(g&64)){G[x]&=~64;kst={...kst,[vc[0]]:0};}
+    else if(!(g&32)&&V[x]===2&&(Ao&2)&&!(Q[x]&32))Q[x]|=96;
+    else{const c2=grab(x);kill(x);after(c2);hm=0;
+     if(pv===9)G[to]|=1;
+     if(pv===10&&(G[to]&8))stack(to,1);
+     if(pv===11&&(A&16)&&!kc){ex={k:'r',sq:to};end=false;}}}}
+  }
+  if(m.mis){ex=null;end=true;}
+ }
+ if(end){
+  const adj=i=>{const r=i>>3,c=i&7;for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++){if(!a&&!e)continue;const rr=r+a,c2=c+e;if(inb(rr,c2)){const x=rr*8+c2;if(b[x]&&b[x][0]===o)return true;}}return false;};
+  for(let i=0;i<64;i++){const q=b[i];if(!q)continue;
+   if(q[0]===t){G[i]&=~2;if(V[i]===6&&Q[i]>0)Q[i]--;if(V[i]===10&&!(G[i]&8)&&(Q[i]&7)>0)Q[i]--;
+    if(V[i]===2&&(Q[i]&64)){if(q[1]==='K'||(G[i]&16))kc=o;kill(i);}else if(V[i]===11){if(adj(i))G[i]|=32;else G[i]&=~32;}}
+   else G[i]&=~37;}
+  if(kst[t]>0){const n=kst[t]-1;kst={...kst,[t]:n};if(n===0)for(let i=0;i<64;i++)if(b[i]&&b[i][0]===t)G[i]&=~64;}
+  for(let i=0;i<64;i++)if(V[i]===7&&b[i]&&b[i][0]===t){
+   if(nina(t)>=0)Q[i]=0;
+   else{if(moved!==i||(A&1))Q[i]++;if(Q[i]>=2){const sp=ninaRnd(b,i,t,lim,hm*7+i*13+(t==='w'?1:2));if(sp>=0){b[sp]=t+'P';V[sp]=8;Q[sp]=0;G[sp]=0;Q[i]=0;}}}
+  }
+ }
+ return{b,v:V,q:Q,g:G,t:end?o:t,ep,cs,hm,kc,ex,a:s.a,un:end?0:(s.un||0),ks:kst};
+}
+// ----- 증강 카드 -----
+const RY='<br>킹을 희생해 소환해도 됩니다. 그 경우 이 기물이 킹 역할을 하며, 잡히면 게임이 끝나고 킹에게 걸리는 효과도 똑같이 적용됩니다.';
+const CARD={
+1:{n:'키아라',tg:'킹',pt:'-',d:'킹을 키아라로 바꿉니다. 킹의 행마를 그대로 지닙니다.',e:'추가 행동: 기물을 잡으면 한 번 더 행동할 수 있습니다. 추가 행동에서 잡아도 다시 얻지는 못합니다(최대 1회). 추가 행동은 넘길 수 있습니다.'},
+2:{n:'재키',tg:'폰',pt:2,d:'폰 1개를 재키로 바꿉니다. 폰의 행마에 더해 바로 앞칸의 적을 잡을 수 있습니다.',e:'흡수: 적을 잡을 때마다 그 기물의 행마를 영구히 얻습니다(누적). 변형 기물의 특수 능력은 흡수하지 않습니다.'+RY},
+3:{n:'아델라',tg:'폰',pt:2,d:'폰 1개를 아델라로 바꿉니다. 폰 행마를 두 번 쓴 뒤 세 번째 행마는 퀸의 행마로 움직입니다.',e:'행마 주기: 폰 → 폰 → 퀸 → 다시 처음부터. 합법적인 이동·포획을 1회 마쳤을 때만 단계가 넘어가며, 퀸 행마를 쓰면 주기가 처음으로 돌아갑니다.'+RY},
+4:{n:'세레스',tg:'비숍',pt:4,d:'비숍 1개를 희생해 소환합니다. 행마는 킹과 같고, 킹 쪽으로 붙을 때는 한 칸 더 이동할 수 있습니다.',e:'경호: 세레스가 내 킹 주변 3×3칸 안에 있으면 세레스를 잡기 전에는 내 킹을 잡을 수 없습니다.'+RY},
+5:{n:'알렉스',tg:'나이트',pt:4,d:'나이트 1개를 희생해 소환합니다. 움직일 때마다 행마가 바뀝니다. ① 킹 ② 룩(최대 3칸) ③ 킹+뒤로 1칸 더 ④ 퀸 ⑤ 비숍, 그다음은 다시 ①입니다.',e:'행마 순환: 경로에 기물이 있으면 통과할 수 없습니다. 합법적인 이동·포획을 1회 마쳤을 때만 단계가 넘어갑니다. 기물을 눌러 지금 단계와 다음 단계를 확인하세요.'+RY},
+6:{n:'쇼이치',tg:'나이트',pt:4,d:'나이트 1개를 희생해 소환합니다. 나이트의 행마와 킹의 행마를 모두 가집니다.',e:'이탈: 나이트 행마로 적을 잡은 직후, 출발했던 칸이나 현재 칸에 인접한 1칸으로 이동만 한 번 더 할 수 있습니다(잡기 불가, 잡기 한 번당 1회). 킹 행마를 쓰면 그 턴과 다음 턴에는 이탈을 쓸 수 없습니다.'+RY},
+7:{n:'클로에',tg:'룩',pt:6,d:'룩 1개를 희생해 클로에와 니나를 소환합니다(합계 6점). 클로에는 킹의 행마에 더해 상하좌우 직선 2칸까지 이동·잡기를 합니다.',e:'연결: 클로에와 니나는 항상 체비쇼프 거리 3칸 이내여야 하며, 행동을 마친 직후 거리가 3칸을 넘는 이동은 둘 수 없습니다(니나를 먼저 움직여 거리를 좁힌 뒤 클로에를 움직이는 식). 클로에가 잡히면 니나가 대신 사라지고(거리 제한과 무관), 니나만 잡히면 내 턴 기준 누적 2턴 동안 클로에가 이동·포획을 하지 않을 때 클로에 기준 거리 3칸 이내의 빈칸에 무작위로 부활합니다.'+RY},
+9:{n:'요한',tg:'폰',pt:2,d:'폰 1개를 희생해 소환합니다. 행마는 킹과 같지만, 뒤나 옆으로 움직이면 특수 능력을 쓸 수 없습니다.',e:'가호: 이동(포획 이동 포함)을 마친 뒤 인접한 아군 1개에게 가호를 줄 수 있습니다. 가호는 상대의 다음 1턴 동안 유지되고, 그 턴에 가호 대상을 잡으려 하면 가호가 사라지며 잡히지 않습니다. 공격한 턴은 그대로 넘어갑니다.'+RY},
+10:{n:'샬럿',tg:'비숍',pt:4,d:'비숍 1개를 희생해 소환합니다. 행마는 상하좌우 1칸 이동·포획입니다.',e:'기적 실현: 사용하면 다음 적의 턴부터 적의 턴이 끝날 때까지 주변 3×3칸의 아군과 자신이 보호를 받아 잡히지 않습니다. 쿨타임은 내 턴 기준 5턴(클로에의 니나 부활 카운트와 같은 방식)입니다. 사용한 직후에는 아군이 있는 방향으로 이동만(잡기 불가) 최대 2칸 움직일 수 있습니다(경로상 기물 통과 불가).'+RY},
+11:{n:'카티야',tg:'비숍',pt:4,d:'비숍 1개를 희생해 소환합니다. 행마는 상하좌우 1칸 이동·포획입니다.',e:'장거리 저격: 이동하지 않은 턴에 직선(상하좌우) 3칸 떨어진 적 1개를 제자리에서 포획합니다(경로상 기물 통과 불가). 약점: 인접 8칸 안에 적이 있는 채로 턴을 넘기면, 다음 상대 턴에 카티야를 잡는 모든 제약과 보호가 면제됩니다.'+RY},
+21:{n:'바퀴벌레 재키',tg:'재키 강화',pt:'-',d:'재키가 처음 포획당할 때 한 번 집행 유예를 얻습니다. 선택하는 즉시 적용됩니다.',e:'집행 유예: 처음 포획당할 때 한정으로 재키는 한 턴 더 살아남고, 재키를 잡으려던 기물은 제자리에 그대로 남습니다. 돌아오는 내 턴에 재키가 적을 포획하면 살아나고, 그러지 못하면 죽습니다.'},
+22:{n:'3포코 키아라',tg:'키아라 강화',pt:'-',d:'내 턴에 사용하면 그 턴 동안 키아라의 연속 포획 제한이 사라집니다. 마지막 증강 선택에만 나옵니다.',e:'연속 포획: 사용한 턴에는 키아라가 잡을 때마다 추가 행동을 계속 얻습니다. 턴이 끝나면 원래대로 돌아갑니다.'},
+23:{n:'인형 조율',tg:'클로에·니나 강화',pt:'-',d:'클로에와 니나의 연결이 느슨해집니다. 선택하는 즉시 적용됩니다.',e:'니나가 죽었을 때 클로에가 이동·포획을 해도 부활 카운트가 줄어듭니다. 니나와의 거리 제한이 최대 4칸으로 늘어납니다.'},
+24:{n:'나라면 할 수 있다',tg:'쇼이치 강화',pt:'-',d:'쇼이치의 이탈이 강해집니다. 선택하는 즉시 적용됩니다.',e:'포획 직후 이탈 이동으로도 적을 잡을 수 있고, 이탈 가능 범위가 직전 출발 칸 또는 인접 1칸에서 인접 2칸(경로상 기물 통과 불가)까지 넓어집니다.'},
+25:{n:'내가 캐리해줄게!!',tg:'요한·샬럿 강화',pt:'-',d:'내 턴에 사용해 요한 또는 샬럿 1개를 골라 변환합니다.',e:'요한: 이동을 마친 뒤 가호 대신 이동한 위치 기준 직선·대각선 2칸 이내의 적 1개를 포획할 수 있습니다(이미 기물을 잡은 이동에는 불가). 포획에 성공하면 요한에게 1턴간 가호가 즉시 붙습니다. 샬럿: 기적 실현이 사라지고 제자리 포획(직선·대각선 2칸 이내 적 1개)과 이동 후 포획을 쓰며, 패시브 고결한 마음을 얻습니다. 고결한 마음: 직접 포획마다 스택 +1(제자리 포획은 +2, 최대 3), 2스택이 되면 모든 행마가 1칸 늘어납니다. 3스택에서 포획당하면 처음 소환된 칸에 강화 없는 샬럿으로 부활하고, 그 칸이 막혀 있으면 부활하지 않는 대신 내 킹(또는 킹 역할 변형 기물)에게 5턴짜리 보호가 붙습니다(한 번 잡히려 하면 깨지고, 5턴이 지나면 사라집니다).'},
+26:{n:'카평',tg:'카티야 강화',pt:'-',d:'카티야의 저격이 강해집니다. 선택하는 즉시 적용됩니다.',e:'저격 사거리 확장: 제자리 저격이 직선 최대 5칸(3~5칸)으로 늘어나고, 이동한 턴에도 직선 2칸의 적 1개를 포획할 수 있습니다. 조준 후퇴: 저격에 성공하면 뒤쪽 인접 1칸으로 후퇴하는 이동을 1회 더 얻습니다. 패시브 카평: 저격(또는 조준 후퇴)을 쓸 때마다 30% 확률로 저격이 빗나가고, 카티야가 앞으로 한 칸 걸어 나온 뒤 그 턴의 행동이 끝납니다. 저격 경로 3~5칸 안에 적이 2개 이상 일렬로 있거나 앞쪽으로 이동하며 쏘면 확률이 50%가 됩니다.'}};
+const NINA={d:'클로에와 함께 소환되는 별도의 기물입니다. 폰의 행마에 더해 바로 앞칸의 적을 잡을 수 있습니다. 마지막 줄로는 갈 수 없습니다.',e:'연결: 클로에와는 항상 체비쇼프 거리 3칸 이내여야 합니다. 클로에가 잡히면 함께 사라지고, 니나만 잡히면 클로에가 이동·포획을 하지 않는 누적 2턴 뒤에 부활합니다.'};
+const POOL=[1,2,3,4,5,6,7,9,10,11],BASE={1:'K',2:'P',3:'P',4:'B',5:'N',6:'N',7:'R',9:'P',10:'B',11:'B'},ENH=[21,22,23,24,25,26],REL={21:[2],22:[1],23:[7],24:[6],25:[9,10],26:[11]},PBIT={21:2,23:1,24:4,26:16};
+function targets(s,side,id){const r=[];for(let i=0;i<64;i++){const p=s.b[i];if(!p||p[0]!==side||(s.v&&s.v[i]))continue;if(!(p[1]===BASE[id]||(p[1]==='K'&&id!==1)))continue;if(id===7&&ninaAdj(s.b,i,side)<0)continue;r.push(i);}return r;}
+const carryT=(s,side)=>{const r=[];if(!s.v)return r;for(let i=0;i<64;i++)if(s.b[i]&&s.b[i][0]===side&&(s.v[i]===9||s.v[i]===10)&&!(s.g[i]&8))r.push(i);return r;};
+function carryCard(s,sq){const G=s.g.slice(),Q=s.q.slice();G[sq]|=8;if(s.v[sq]===10)Q[sq]&=~7;return{...s,g:G,q:Q};}
+function swapCard(s,side,id,sq){
+ const b=s.b.slice(),V=s.v?s.v.slice():Array(64).fill(0),Q=s.q?s.q.slice():Array(64).fill(0),G=s.g?s.g.slice():Array(64).fill(0),cs={...s.cs};
+ const wasK=b[sq][1]==='K'&&!V[sq];
+ V[sq]=id;Q[sq]=id===10?sq<<5:0;G[sq]|=2;
+ if(wasK){if(id!==1)G[sq]|=16;cs[side+'K']=0;cs[side+'Q']=0;}
+ b[sq]=side+(id===1?'K':(id===2||id===3)?'P':'X');
+ if(id===7){const ns=ninaAdj(b,sq,side);b[ns]=side+'P';V[ns]=8;Q[ns]=0;G[ns]=2;}
+ return{...s,b,v:V,q:Q,g:G,cs,ex:null};
+}
+// 카평: 저격이 빗나가면 앞으로 걸어 나온 뒤 행동 종료
+function resolve(m){
+ if(!(m.sn||m.rt)||!S.v)return m;
+ const t=S.t,A=S.a?S.a[t]:0;if(!(A&16))return m;
+ const d=t==='w'?-1:1;let p=.3;
+ if(m.sn){const from=m.cx!==undefined?m.t:m.f,x=m.cx!==undefined?m.cx:m.t,a=Math.sign((x>>3)-(from>>3)),e=Math.sign((x&7)-(from&7));let n=0;
+  for(let k=3;k<=5;k++){const rr=(from>>3)+a*k,c2=(from&7)+e*k;if(inb(rr,c2)){const q=S.b[rr*8+c2];if(q&&q[0]!==t)n++;}}
+  if(n>=2||m.fw)p=.5;}
+ if(Math.random()>=p)return m;
+ if(m.cx!==undefined)return{f:m.f,t:m.t,mis:1};
+ const r=m.f>>3,c=m.f&7,cand=[];for(const e of[0,-1,1]){const rr=r+d,c2=c+e;if(inb(rr,c2)&&!S.b[rr*8+c2])cand.push(rr*8+c2);}
+ if(!cand.length)return{pass:1};
+ const adjE=sq=>{for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++){const rr=(sq>>3)+a,c2=(sq&7)+e;if(inb(rr,c2)&&S.b[rr*8+c2]&&S.b[rr*8+c2][0]!==t)return true;}return false;};
+ const to=cand.find(adjE)||cand.find(x=>x===(r+d)*8+c)||cand[0];
+ return{f:m.f,t:to,mis:1};
+}
+let hand={w:[],b:[]},tn=0,pi=0,ei=0,dkind='p',drafting=false,useC=-1,dsel=-1,dopt=[];
+const PD=[0,20,40],ED=[10,30,50],shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const box=h=>{const e=$('ip');e.innerHTML=h;e.style.display='block';};
+const gl=i=>GL[S.v&&S.v[i]?VG[S.v[i]]:S.b[i][1]],SQ=i=>'abcdefgh'[i&7]+(8-(i>>3));
+const AUG=(s,c)=>s.a?s.a[c]:0;
+const cardHTML=(id,x)=>{const c=CARD[id];return '<h3>'+c.n+' · '+c.tg+' · 점수 '+c.pt+'</h3><div>'+c.d+'</div><div class="ef"><b>효과</b><br>'+c.e+'</div>'+(x||'');};
+function pinfo(i){
+ const v=S.v?S.v[i]:0;if(!v){$('ip').style.display='none';return;}
+ const q=S.q[i],col=S.b[i][0],mine=col===me,Ac=AUG(S,col),g=S.g[i];
+ let h=v===8?'<h3>니나 · '+(mine?'내':'상대')+' 기물 · 점수 1</h3><div>'+NINA.d+'</div>':'<h3>'+VN[v]+' · '+(mine?'내':'상대')+' 기물 · 점수 '+CARD[v].pt+'</h3><div>'+CARD[v].d+'</div>';
+ if(v===3)h+='<div class="stp"><span class="'+(q>=1?'on':'')+'">♟</span><span class="'+(q>=2?'on':'')+'">♟</span><span class="'+(q>=2?'nx':'')+'">♛</span></div><div>지금 '+(q+1)+'번째 행마 · 퀸 행마까지 '+(2-q)+'번 남음</div>';
+ if(v===5){const N=['킹 1칸','룩 3칸','킹+후방 1칸','퀸','비숍'];h+='<div class="stp">'+N.map((x,k)=>'<span class="'+(k===q?'on':'')+'">'+'①②③④⑤'[k]+'</span>').join('')+'</div><div>['+(q+1)+': '+N[q]+'] → 다음: '+N[(q+1)%5]+'</div>';}
+ if(v===6)h+='<div>이탈: '+(q>0?'사용 불가 (남은 턴 '+q+')':'사용 가능')+(Ac&4?' · 강화됨(잡기 가능, 인접 2칸)':'')+'</div>';
+ if(v===2){const L=[];for(const[n,bt]of[['나이트',1],['비숍',2],['룩',4],['퀸',8],['킹',16]])if(q&bt)L.push(n);h+='<div>흡수한 행마: '+(L.length?L.join(', '):'아직 없음')+'</div>';if(Ac&2)h+='<div>집행 유예: '+(q&64?'진행 중 (이번 턴에 적을 잡아야 살아남아요)':q&32?'이미 사용함':'대기 중')+'</div>';}
+ if(v===7||v===8)h+='<div>거리 제한: 체비쇼프 '+((Ac&1)?4:3)+'칸 이내</div>';
+ if(v===7)h+='<div>'+(S.v.some((x,j)=>x===8&&S.b[j]&&S.b[j][0]===col)?'니나와 함께 있어요':'니나 부활까지 '+(2-q)+'턴')+'</div>';
+ if(v===9&&(g&8))h+='<div>강화됨: 가호 대신 2칸 이내 적 포획</div>';
+ if(v===10){if(g&8){const k=(q>>3)&3;h+='<div>강화됨 · 고결한 마음 '+k+'/3 스택'+(k>=2?' (모든 행마 +1칸)':'')+'</div>';}else h+='<div>기적 실현: '+((q&7)>0?'쿨타임 '+(q&7)+'턴':'사용 가능')+'</div>';}
+ if(v===11)h+='<div>'+(Ac&16?'카평 강화 중 · ':'')+((g&32)?'약점 노출: 상대의 다음 턴에 제약 없이 잡힐 수 있어요':'약점 없음')+'</div>';
+ if(g&16&&S.b[i][1]!=='K')h+='<div>킹 역할: 잡히면 게임이 끝나요.</div>';
+ if(g&2)h+='<div>이번 턴에는 적을 잡을 수 없어요.</div>';
+ if(g&1)h+='<div>가호: 상대의 다음 1턴 동안 잡히지 않아요.</div>';
+ if(g&4)h+='<div>보호: 상대의 다음 1턴이 끝날 때까지 잡히지 않아요.</div>';
+ if(g&64)h+='<div>킹 보호: 한 번 잡히려 하면 깨지고, 5턴이 지나면 사라져요.</div>';
+ h+='<div class="ef"><b>효과</b><br>'+(v===8?NINA.e:CARD[v].e)+'</div>';
+ box(h);
+}
+function renderTray(){
+ const row=(sd,lab)=>'<div class="rw"><span class="lb">'+lab+'</span>'+(hand[sd].length?hand[sd].map((c,k)=>'<button class="chip'+(c.used?' used':'')+(c.id>=20?' en':'')+'" data-s="'+sd+'" data-k="'+k+'">'+CARD[c.id].n+'</button>').join(''):'<span class="mut">없음</span>')+'</div>';
+ $('tr').innerHTML=row(me,'나')+row(me==='w'?'b':'w','상대');
+ $('tr').querySelectorAll('.chip').forEach(e=>e.onclick=()=>cshow(e.dataset.s,+e.dataset.k));
+}
+const myTurn=()=>!over&&!busy&&!drafting&&S.t===me&&!S.ex;
+function cshow(sd,k){
+ const c=hand[sd][k],btn='<div style="margin-top:8px"><button id="us">사용</button></div>';let x='';
+ if(c.used)x='<div class="mut">이미 사용했어요.</div>';
+ else if(sd!==me)x='<div class="mut">상대가 가진 증강이에요.</div>';
+ else if(c.id===22){const ok=myTurn()&&S.v&&S.v.some((z,j)=>z===1&&S.b[j]&&S.b[j][0]===me);x=ok?btn:'<div class="mut">내 차례에 키아라가 있을 때 사용할 수 있어요.</div>';}
+ else if(c.id===25){x=myTurn()&&carryT(S,me).length?btn:'<div class="mut">요한이나 샬럿이 있을 때 내 차례에 사용할 수 있어요.</div>';}
+ else if(c.id>=20)x='<div class="mut">적용 중인 강화 증강이에요.</div>';
+ else x=myTurn()&&targets(S,me,c.id).length?btn:'<div class="mut">내 차례에 바꿀 수 있는 기물이 있을 때 사용할 수 있어요.</div>';
+ box(cardHTML(c.id,x));
+ if($('us'))$('us').onclick=()=>{
+  if(c.id===22){S={...S,un:1};c.used=true;snd('promo');renderTray();draw();msg('이번 턴 키아라의 연속 포획 제한이 사라졌어요');return;}
+  useC=k;sel=-1;tg=(c.id===25?carryT(S,me):targets(S,me,c.id)).map(t=>({f:-1,t}));draw();msg('바꿀 기물을 선택하세요');};
+}
+function doUse(i){const c=hand[me][useC];S=c.id===25?carryCard(S,i):swapCard(S,me,c.id,i);c.used=true;useC=-1;tg=[];snd('promo');renderTray();draw();pinfo(i);}
+function addCard(sd,id){hand[sd].push({id,used:false});if(PBIT[id]){const a=S.a||{w:0,b:0};S={...S,a:{w:a.w,b:a.b,[sd]:a[sd]|PBIT[id]}};}}
+function botCards(){
+ const sd=me==='w'?'b':'w';let out=null;
+ for(const c of hand[sd]){if(c.used)continue;
+  if(c.id===22){if(S.v&&S.v.some((z,j)=>z===1&&S.b[j]&&S.b[j][0]===sd)){S={...S,un:1};c.used=true;renderTray();out=CARD[22].n;}continue;}
+  if(c.id===25){const ts=carryT(S,sd);if(ts.length){S=carryCard(S,ts[0]);c.used=true;renderTray();draw();out=CARD[25].n;break;}continue;}
+  if(c.id>=20)continue;
+  const ts=targets(S,sd,c.id).filter(x=>S.b[x][1]!=='K');if(!ts.length)continue;
+  const adv=i=>sd==='w'?7-(i>>3):(i>>3);
+  const sq=BASE[c.id]==='P'?ts.slice().sort((a,b)=>adv(b)-adv(a))[0]:ts[0];
+  S=swapCard(S,sd,c.id,sq);c.used=true;renderTray();draw();snd('promo');out=CARD[c.id].n;break;}
+ return out;
+}
+function offer(sd,kind){
+ const own=hand[sd].map(c=>c.id);
+ if(kind==='p')return shuf(POOL.filter(x=>!own.includes(x))).slice(0,3);
+ const pool=ENH.filter(x=>!own.includes(x)&&(x!==22||ei===2)),out=[];
+ while(out.length<3&&pool.length){const w=pool.map(x=>REL[x].some(r=>own.includes(r))?6:1);let r=Math.random()*w.reduce((a,b)=>a+b,0),k=0;while(k<w.length-1&&r>=w[k]){r-=w[k];k++;}out.push(pool[k]);pool.splice(k,1);}
+ return out;
+}
+function nextDraft(){if(pi<3&&tn>=PD[pi])return 'p';if(ei<3&&tn>=ED[ei])return 'e';return null;}
+function startDraft(kind){
+ dkind=kind;drafting=true;busy=true;dsel=-1;dopt=offer(me,kind);
+ if(!dopt.length){if(kind==='p')pi++;else ei++;drafting=false;busy=false;return;}
+ renderTray();showDraft();
+}
+function showDraft(){
+ let h='<h3>'+(dkind==='p'?'변형 기물 증강 '+(pi+1):'기물 강화 증강 '+(ei+1))+'/3회차</h3><div class="dc">'+dopt.map((id,k)=>'<button class="chip'+(k===dsel?' on':'')+'" data-k="'+k+'">'+CARD[id].n+'<br><small>'+CARD[id].tg+(CARD[id].pt==='-'?'':' · '+CARD[id].pt+'점')+'</small></button>').join('')+'</div>';
+ if(dsel>=0)h+=cardHTML(dopt[dsel],'<div style="margin-top:8px"><button id="pk">이 증강 선택</button></div>');
+ box(h);
+ $('ip').querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{dsel=+e.dataset.k;showDraft();});
+ if($('pk'))$('pk').onclick=confirmDraft;
+}
+function confirmDraft(){
+ if(dsel<0)return;
+ addCard(me,dopt[dsel]);
+ const bs=me==='w'?'b':'w',bo=offer(bs,dkind);if(bo.length)addCard(bs,bo[0]);
+ if(dkind==='p')pi++;else ei++;
+ drafting=false;busy=false;dsel=-1;$('ip').style.display='none';renderTray();draw();
+ const nd=nextDraft();if(nd&&!over){startDraft(nd);return;}
+ if(S.t!==me&&!over)bot();
+}
+function pick(ms){
+ const p=$('pm'),nm={Q:'퀸',R:'룩',B:'비숍',N:'나이트'};p.innerHTML='';
+ for(const m of ms){const b=document.createElement('button');b.textContent=m.pr?GL[m.pr]+' '+nm[m.pr]:m.cx!==undefined?'포획 → '+SQ(m.cx)+' '+gl(m.cx):m.bl>=0?'가호 → '+SQ(m.bl)+' '+gl(m.bl):'능력 없음';b.onclick=()=>{p.style.display='none';play(m);};p.appendChild(b);}
+ const c=document.createElement('button');c.textContent='취소';c.onclick=()=>{p.style.display='none';sel=-1;tg=[];draw();};p.appendChild(c);
+ p.style.display='flex';msg(ms[0].pr?'승급할 기물을 고르세요':'능력을 고르세요');
+}
+
+function play(m){
+ const m0=m;m=resolve(m);const mis=m!==m0;
+ const mv=S.t,got=!m.pass&&!m.bz&&(S.b[m.t]||m.ep),u=m.pass?'pass':m.esc?'esc':uci(m);S=apply(S,m);hist.push(u);if(S.t!==mv&&mv==='b')tn++;last=m;sel=-1;tg=[];
+ const k=key(S);seen.set(k,(seen.get(k)||0)+1);
+ draw();
+ if(S.kc)snd('end');else{snd(m.bz?'chk':got?'cap':m.pr?'promo':'move');if(inChk(S))setTimeout(()=>snd('chk'),160);}
+ if(m.bz&&!S.kc)msg('가호에 막혔어요! 턴이 넘어갑니다');
+ if(mis)msg('카평 발동! 저격이 빗나가 앞으로 걸어 나왔어요');
+ if(S.kc){end(S.kc===me?'상대 킹을 잡았습니다! 승리':'킹을 잡혔습니다. 패배');return;}
+ if(seen.get(k)>=3){end('같은 상태가 세 번 나타나 무승부입니다');return;}
+ if(S.hm>=100){end('양측 50수 동안 폰 이동·포획이 없어 무승부입니다');return;}
+ if(!gen(S).length){end(S.t===me?'움직일 수 있는 기물이 없어 패배했습니다':'상대가 움직일 수 없어 승리했습니다');return;}
+ if(S.ex&&S.t===me&&S.ex.k==='e'){sel=S.ex.sq;tg=gen(S).filter(x=>x.f===sel&&!x.pass);draw();}
+ const dk=nextDraft();if(!over&&!S.ex&&dk){startDraft(dk);return;}
+ if(S.t!==me)bot();
+}
+
+function bot(){
+ busy=true;msg('봇이 생각 중…');const g=gid;
+ setTimeout(()=>{
+  if(g!==gid)return;
+  if(!S.ex){const n=botCards();if(n)msg('봇이 '+n+' 증강을 사용했어요');}
+  const L=LV[lvl],all=gen(S);
+  const kc=all.find(x=>{const q=S.b[x.t];return q&&q[0]!==S.t&&(q[1]==='K'||(S.g&&S.g[x.t]&16))&&!x.bz;});
+  const fin=m=>{if(g!==gid)return;busy=false;play(m||(Math.random()<L.r?all[Math.random()*all.length|0]:best(S,L.d,L.t)));};
+  if(kc){fin(kc);return;}
+  if(SF.ok&&!hasVar())sfMove(L,u=>{if(g!==gid)return;fin(u&&all.find(x=>uci(x)===u));});
+  else fin(null);
+ },30);
+}
+
+function newGame(){
+ gid++;S=init();over=false;busy=false;sel=-1;tg=[];last=null;$('pm').style.display='none';hist=[];hand={w:[],b:[]};tn=0;pi=0;ei=0;drafting=false;useC=-1;dsel=-1;if(SF.ok)SF.w.postMessage('ucinewgame');showEng();
+ seen=new Map([[key(S),1]]);draw();
+ renderTray();startDraft('p');
+}
+
+$('lv').onchange=e=>{lvl=+e.target.value;showEng();};
+$('mu').onclick=()=>{mute=!mute;$('mu').textContent=mute?'🔇':'🔊';};
+$('ps').onclick=()=>{if(S.ex&&S.t===me&&!busy&&!over)play({pass:1});};
+$('sd').onchange=e=>{me=e.target.value;newGame()};
+$('nw').onclick=newGame;
+newGame();
+sfInit();showEng();
+</script>
+</body>
+</html>
